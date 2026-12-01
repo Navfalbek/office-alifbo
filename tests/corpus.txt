@@ -1,0 +1,336 @@
+# Yangi Alifbo test corpus (UTF-8).  input<TAB>expected
+# \uXXXX escapes are allowed in both columns.
+#   \u02BB = ʻ  \u2018 = ‘  \u0027 = '  \u0060 = `  \u2019 = ’  \u02BC = ʼ  \u00B4 = ´
+# Run: modTests.RunAllTests (Alt+F8) or build.ps1 (automatic).
+
+[old2new]
+# --- every apostrophe variant after o / O
+o\u0027zbek	özbek
+O\u0027zbekiston	Özbekiston
+O\u02BBzbekiston	Özbekiston
+O\u2018zbekiston	Özbekiston
+O\u2019zbekiston	Özbekiston
+O\u0060zbekiston	Özbekiston
+O\u02BCzbekiston	Özbekiston
+O\u00B4zbekiston	Özbekiston
+# --- every apostrophe variant after g / G
+g\u0027alaba	ğalaba
+G\u0027alaba	Ğalaba
+g\u02BBalla	ğalla
+g\u2018isht	ğişt
+G\u2019ijduvon	Ğijduvon
+g\u0060oyat	ğoyat
+g\u02BCoz	ğoz
+g\u00B4ildirak	ğildirak
+# --- sh / ch in all case combinations
+shahar	şahar
+Shahar	Şahar
+SHAHAR	ŞAHAR
+sHahar	şahar
+choy	çoy
+Choy	Çoy
+CHOY	ÇOY
+cHoy	çoy
+Toshkent	Toşkent
+TOSHKENT	TOŞKENT
+Toshkent shahri	Toşkent şahri
+O\u0027ZBEKISTON	ÖZBEKISTON
+O\u0027zbekiston Respublikasi	Özbekiston Respublikasi
+O\u0027ZBEKISTON RESPUBLIKASI DAVLAT STATISTIKA QO\u0027MITASI	ÖZBEKISTON RESPUBLIKASI DAVLAT STATISTIKA QÖMITASI
+SHO\u0027RCHI	ŞÖRÇI
+# --- several letters in one word
+bog\u0027cha	boğça
+o\u0027g\u0027il	öğil
+O\u0027g\u0027il	Öğil
+to\u0027g\u0027ri	töğri
+G\u0027o\u0027za	Ğöza
+qo\u0027shiq	qöşiq
+Qo\u0027shma	Qöşma
+ishchi	işçi
+pashsha	paşşa
+mashhur	maşhur
+cho\u0027chqa	çöçqa
+Sho\u0027rchi	Şörçi
+Qo\u0027qon	Qöqon
+G\u0027afur G\u0027ulom	Ğafur Ğulom
+Navoiy ko\u0027chasi	Navoiy köçasi
+Chilonzor tumani	Çilonzor tumani
+Shavkat Mirziyoyev	Şavkat Mirziyoyev
+Xorazm viloyati, Urganch shahri	Xorazm viloyati, Urganç şahri
+O\u2018zbekiston va o\u0027zbek	Özbekiston va özbek
+Toshkentning	Toşkentning
+# --- word end, punctuation, quotes
+tog\u0027	toğ
+bog\u0027.	boğ.
+Tog\u0027da	Toğda
+Baland tog\u0027 etagida	Baland toğ etagida
+"Toshkent"	"Toşkent"
+«Shahar»	«Şahar»
+(choy)	(çoy)
+Shahar, qishloq.	Şahar, qişloq.
+Salom! Ishonch?	Salom! Işonç?
+Shu.	Şu.
+Chunki,	Çunki,
+...shundan	...şundan
+\u0027Shahar\u0027	\u0027Şahar\u0027
+\u2018Toshkent\u2019	\u2018Toşkent\u2019
+# opening quote earlier in the paragraph: tog' may be a closing quote -> ambiguous, unchanged
+U \u0027baland tog\u0027	U \u0027baland tog\u0027
+# --- abbreviations, single letters, hyphens
+Toshkent sh.	Toşkent ş.
+ch	ç
+o\u0027quv-uslubiy	öquv-uslubiy
+choy-poy	çoy-poy
+1-chorak	1-çorak
+2024-yil 1-chorakda	2024-yil 1-çorakda
+I-CHORAK	I-ÇORAK
+5-sinf o\u0027quvchisi	5-sinf öquvçisi
+O\u0027RQ-1184	ÖRQ-1184
+O\u0027zDSt 1234:2020	ÖzDSt 1234:2020
+# --- separators inside the text
+shahar\u000Achoy	şahar\u000Açoy
+shahar\u00A0choy	şahar\u00A0çoy
+shahar\u0009choy	şahar\u0009çoy
+# --- ng stays
+tong	tong
+Ming	Ming
+singil	singil
+ming shahar	ming şahar
+# --- tutuq words and exceptions (s+h that is not a digraph)
+Is\u02BChoq	Is\u02BChoq
+as\u0027hob	as\u0027hob
+Ishoq	Ishoq
+Ishoqbekning	Ishoqbekning
+Ashob	Ashob
+Mushaf	Mushaf
+ma\u0027lumot	ma\u0027lumot
+ta\u0027lim	ta\u0027lim
+# --- URLs, e-mails, paths, hashtags, mentions
+http://www.toshkent.uz/shahar	http://www.toshkent.uz/shahar
+www.shahar.uz	www.shahar.uz
+shahar.uz	shahar.uz
+shahar@stat.uz	shahar@stat.uz
+Murojaat: choy@shahar.uz manziliga	Murojaat: choy@shahar.uz manziliga
+C:\Users\shahar\doc.docx	C:\Users\shahar\doc.docx
+\\server\shared\choy	\\server\shared\choy
+#Toshkent	#Toshkent
+@shahar_choy	@shahar_choy
+Yozing @choyxona ga	Yozing @choyxona ga
+choy_hisobot.xlsx	choy_hisobot.xlsx
+(www.shahar.uz)	(www.shahar.uz)
+# --- codes and identifiers (default: skip)
+SH-102	SH-102
+CH-15	CH-15
+SH102	SH102
+A1SH	A1SH
+KOD_SHAHAR	KOD_SHAHAR
+ISH-2024	ISH-2024
+x86sh	x86sh
+# --- foreign words (not converted automatically)
+Chicago	Chicago
+ChatGPT	ChatGPT
+Michael	Michael
+Schmidt	Schmidt
+technical	technical
+Washington	Washington
+English	English
+Shakespeare	Shakespeare
+Christmas	Christmas
+Kitchen	Kitchen
+Photoshop	Photoshop
+Marshall	Marshall
+Michael\u0027s	Michael\u0027s
+O\u0027Brien	O\u0027Brien
+ChatGPT yordamida o\u0027rganish	ChatGPT yordamida örganiş
+Microsoft Excel dasturida hisobot tayyorlash	Microsoft Excel dasturida hisobot tayyorlaş
+# --- force list
+shou	şou
+Shou-biznes	Şou-biznes
+# --- mixed scripts: only Latin triggers change
+\u0422oshkent	\u0422oşkent
+Toshkent Тошкент	Toşkent Тошкент
+
+[old2new Convert.NormalizeTutuq=1]
+ma\u0027lumot	ma\u02BClumot
+ta\u2018lim	ta\u02BClim
+o\u0027zbek ma\u0027lumoti	özbek ma\u02BClumoti
+Is\u02BChoq	Is\u02BChoq
+as\u0027hob	as\u02BChob
+Qur\u0027on	Qur\u02BCon
+san\u0060at	san\u02BCat
+Michael\u0027s	Michael\u0027s
+
+[old2new Convert.NormalizeTutuq=1 Convert.TutuqChar=\u2019]
+ma\u0027lumot	ma\u2019lumot
+
+[old2new Convert.AmbiguousAction=convert]
+Chicago	Çicago
+
+[old2new Convert.SkipForeign=0]
+Chicago	Çicago
+technical	teçnical
+
+[old2new Convert.SkipCodes=0]
+SH-102	Ş-102
+SH102	Ş102
+
+[cyr2new]
+Тошкент	Toşkent
+ТОШКЕНТ	TOŞKENT
+Ўзбекистон	Özbekiston
+ЎЗБЕКИСТОН	ÖZBEKISTON
+Ғалаба	Ğalaba
+қишлоқ	qişloq
+ҳаво	havo
+Хоразм	Xorazm
+Жиззах	Jizzax
+Йўл	Yöl
+ёз	yoz
+Ёз	Yoz
+ЁЗ	YOZ
+Юнус	Yunus
+ЮНУС	YUNUS
+Яхши	Yaxşi
+ЯХШИ	YAXŞI
+Шаҳар	Şahar
+Шоҳ	Şoh
+ЧОРАК	ÇORAK
+Чорак	Çorak
+1-чорак	1-çorak
+Ёқуб	Yoqub
+Қўқон	Qöqon
+Мирзиёев	Mirziyoyev
+# --- Е rules: word start, after vowel, after ъ / ь
+Ер	Yer
+ер	yer
+ЕР	YER
+келди	keldi
+поезд	poyezd
+Иероглиф	Iyeroglif
+съезд	syezd
+пьеса	pyesa
+# --- Ц rules: word start / after consonant = s, after vowel = ts
+Цех	Sex
+ЦЕХ	SEX
+концерт	konsert
+милиция	militsiya
+# --- ъ = tutuq, ь omitted, ьо = yo
+маъно	ma\u02BCno
+Маъмурий	Ma\u02BCmuriy
+Эълон	E\u02BClon
+мебель	mebel
+батальон	batalyon
+павильон	pavilyon
+# --- single letters, abbreviations, numbers
+Ш.	Ş.
+Ю.	Yu.
+2024 йил	2024 yil
+2024-йил	2024-yil
+ТОШКЕНТ ШАҲРИ	TOŞKENT ŞAHRI
+Тошкент шаҳри, Чилонзор тумани	Toşkent şahri, Çilonzor tumani
+Ўзбекистон Республикаси Давлат статистика қўмитаси	Özbekiston Respublikasi Davlat statistika qömitasi
+Жами аҳоли сони	Jami aholi soni
+Аҳоли (Население)	Aholi (Naseleniye)
+Жами	Jami
+Microsoft Excel дастури	Microsoft Excel dasturi
+сайт: www.stat.uz	sayt: www.stat.uz
+#Тошкент	#Тошкент
+ШХ-102	ШХ-102
+To\u0448\u043A\u0435\u043D\u0442	Toşkent
+# --- Russian text must not be transliterated (default: skip)
+Государственный комитет по статистике	Государственный комитет по статистике
+Численность населения на 1 января 2024 года	Численность населения на 1 января 2024 года
+Итого	Итого
+Всего по республике	Всего по республике
+Наименование показателя	Наименование показателя
+
+[cyr2new Convert.RussianAction=convert]
+Итого	Itogo
+
+[cyr2new Convert.TutuqChar=\u2019]
+маъно	ma\u2019no
+
+[new2old]
+Özbekiston	O\u02BBzbekiston
+ÖZBEKISTON	O\u02BBZBEKISTON
+Ğalaba	G\u02BBalaba
+öğil	o\u02BBg\u02BBil
+Toşkent	Toshkent
+TOŞKENT	TOSHKENT
+Şahar	Shahar
+ŞAHAR	SHAHAR
+Çoy	Choy
+ÇOY	CHOY
+işçi	ishchi
+paşşa	pashsha
+Ş.	Sh.
+Ş	Sh
+Toşkent şahri, Çilonzor tumani	Toshkent shahri, Chilonzor tumani
+ÖZBEKISTON RESPUBLIKASI DAVLAT STATISTIKA QÖMITASI	O\u02BBZBEKISTON RESPUBLIKASI DAVLAT STATISTIKA QO\u02BBMITASI
+Gülşen	Gülşen
+www.şahar.uz	www.şahar.uz
+Ş-102	Ş-102
+Is\u02BChoq	Is\u02BChoq
+qöşiq	qo\u02BBshiq
+
+[new2old Convert.OldModifierChar=\u0027]
+Özbek	O\u0027zbek
+
+[normalize-old]
+o\u0027zbek	o\u02BBzbek
+O\u2018zbekiston	O\u02BBzbekiston
+ma\u0027lumot	ma\u02BClumot
+ta\u0060lim	ta\u02BClim
+g\u0027alla va ma\u0027no	g\u02BBalla va ma\u02BCno
+\u0027Salom\u0027	\u0027Salom\u0027
+tog\u0027	tog\u02BB
+o\u02BBzbek	o\u02BBzbek
+
+[normalize-new]
+ma\u02BBlumot	ma\u02BClumot
+Qur\u0027on	Qur\u02BCon
+o\u0027zbek	o\u02BCzbek
+ma\u02BClumot	ma\u02BClumot
+
+[check]
+Toşkent	-
+Toshkent	OLD
+\u0422oşkent	HOMOGLYPH
+To\u0219kent	LOOKALIKE
+Tos\u0327kent	LOOKALIKE
+Chicago	AMBIG
+Özbekiston	-
+o\u0027zbek	APOS,OLD
+o\u02BBzbek	OLD
+ma\u02BClumot	-
+ma\u0027lumot	APOS
+Şah\u0430r	HOMOGLYPH
+Toshkent Тошкент	OLD
+K\u0131l\u0131ç	LOOKALIKE
+\u01E6ALABA	LOOKALIKE
+Тошкент	-
+Toşk\u0435nt	HOMOGLYPH
+
+[fixlook]
+\u0422oşkent	Toşkent
+To\u0219kent	Toşkent
+Tos\u0327kent	Toşkent
+C\u0327o\u0308l	Çöl
+Şah\u0430r	Şahar
+\u041C\u043E\u0441\u043A\u0432a	\u041C\u043E\u0441\u043A\u0432\u0430
+To\u0448kent	To\u0448kent
+\u01E7alaba	ğalaba
+\u015Eahar	\u015Eahar
+\u0160ahar	Şahar
+
+[russian]
+Государственный комитет по статистике	1
+Итого	1
+Жами	0
+Аҳоли сони	0
+Численность населения на 1 января	1
+Тошкент шаҳар	0
+Toshkent	0
+Ва шунинг учун	0
+и в на	1
+Наименование показателя	1

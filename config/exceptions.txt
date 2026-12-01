@@ -1,0 +1,90 @@
+; =====================================================================
+;  Yangi Alifbo - EXCEPTIONS (user editable, UTF-8)
+;  One word per line (or several separated by commas).
+;  Matching ignores letter case and the apostrophe style.
+;  A trailing * matches any ending:  Ishoq*  ->  Ishoq, Ishoqning, Ishoqov
+; =====================================================================
+
+[NoMerge]
+; Words where s+h or c+h are TWO letters, not the digraph sh/ch.
+; (Correct spelling separates them with the tutuq sign: Isʼhoq, asʼhob,
+; but real documents often lack it.)
+; Mark the split point with | to keep only that pair separate:
+;   Is|hoq*   ->  "Ishoqbek" keeps s+h, other sh/ch in the word are converted
+; Without | every sh/ch in the word is kept.
+Is|hoq*
+As|hob*
+Mus|haf*
+
+[Ignore]
+; Words that are NEVER converted (foreign words, names, brands).
+; Words with c (not ch), w, sch, tch, chr, th, ph ... are detected
+; automatically; list here only foreign words the heuristic misses.
+English
+British
+Turkish
+Spanish
+Polish
+Publish
+Fashion
+Marshall
+Bush
+Rush
+Fresh
+Flash
+Dashboard
+Shop
+Shopping
+Ship
+Shipping
+Shift
+Shell
+Sharp
+Short
+Fisher
+Smash
+Splash
+Michael
+Michelle
+Richard
+Charles
+Charlie
+Chelsea
+Rich
+Much
+Such
+Each
+Reach
+Beach
+Teacher
+Search
+Research
+Speech
+Chief
+Choice
+Chair
+Chain
+Chapter
+Charter
+Children
+Child
+Cheese
+Chess
+Chat
+Champion
+Champions
+Archive
+Change
+Changes
+O'Brien
+O'Neil
+O'Neill
+O'Connor
+O'Hara
+D'Artagnan
+
+[ForceConvert]
+; Uzbek words that look foreign to the heuristic but MUST be converted.
+shou
+shoular
+shoubiznes

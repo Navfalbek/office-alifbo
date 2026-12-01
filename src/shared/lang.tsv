@@ -1,0 +1,263 @@
+key	en	ru	uz
+dir1	Old Latin → New	Старая латиница → Новая	Eski lotin → Yangi
+dir2	Cyrillic → New	Кириллица → Новая латиница	Kirill → Yangi
+dir3	New → Old Latin	Новая → Старая латиница	Yangi → Eski lotin
+lang_name_uz	Özbekça (yangi)	Özbekça (yangi)	Özbekça (yangi)
+lang_name_ru	Русский	Русский	Русский
+lang_name_en	English	English	English
+rb_tabYangiAlifbo	Yangi alifbo	Yangi alifbo	Yangi alifbo
+rb_grpConvert	Convert	Преобразование	Aylantiriş
+rb_grpCheck	Check	Проверка	Tekşiriş
+rb_grpTools	Tools	Инструменты	Vositalar
+rb_grpSettings	Settings	Настройки	Sozlamalar
+rb_ddDirection	Direction	Направление	Yönaliş
+rb_ddLang	Interface language	Язык интерфейса	Interfeys tili
+rb_tbTrack	With Track Changes	С исправлениями	Tuzatişlar bilan
+rb_btnConvertSel	Convert selection	Преобразовать выделенное	Tanlanganni aylantiriş
+rb_btnConvertAll	Convert all	Преобразовать всё	Hammasini aylantiriş
+rb_btnConvertAll_Word	Convert document	Преобразовать документ	Hujjatni aylantiriş
+rb_btnConvertAll_Excel	Convert workbook	Преобразовать книгу	Kitobni aylantiriş
+rb_btnBatch	Batch convert folder	Пакетная обработка папки	Papkani paket aylantiriş
+rb_btnCheck	Check document	Проверить документ	Hujjatni tekşiriş
+rb_btnCheck_Excel	Check workbook	Проверить книгу	Kitobni tekşiriş
+rb_btnReview	Review ambiguous	Просмотр сомнительных	Noaniqlarni körib çiqiş
+rb_btnFixLook	Fix look-alikes	Исправить похожие символы	Öxşaş belgilarni tuzatiş
+rb_btnRemoveHl	Remove highlights	Убрать выделение	Belgilaşlarni olib taşlaş
+rb_btnPreview	Preview (dry run)	Предпросмотр	Oldindan körib çiqiş
+rb_btnReport	Conversion report	Отчёт	Hisobot
+rb_btnNormalize	Normalize apostrophes	Нормализовать апострофы	Apostroflarni bir xillaştiriş
+rb_btnUndo	Undo last conversion	Отменить преобразование	Aylantirişni bekor qiliş
+rb_btnSettings	Settings	Настройки	Sozlamalar
+rb_btnExceptions	Edit exceptions	Исключения	Istisnolar
+rb_btnMapping	Mapping table	Таблица букв	Harflar jadvali
+rb_btnAbout	About	О программе	Dastur haqida
+tip_btnConvertSel	Converts only the selected text. Formatting is kept.	Преобразует только выделенный текст. Форматирование сохраняется.	Faqat tanlangan matnni aylantiradi. Formatlaş saqlanadi.
+tip_btnConvertAll	Converts the whole file: text, tables, headers, footers, notes, comments and text boxes. Only letters change; formatting and structure stay the same.	Преобразует весь файл: текст, таблицы, колонтитулы, сноски, примечания, надписи. Меняются только буквы, форматирование и структура остаются прежними.	Butun faylni aylantiradi: matn, jadvallar, kolontitullar, izohlar, şarhlar va matn maydonlari. Faqat harflar özgaradi, formatlaş va tuzilma saqlanadi.
+tip_btnBatch	Converts all Word and Excel files of a folder and saves them as new files.	Преобразует все файлы Word и Excel в папке и сохраняет их как новые файлы.	Papkadagi barça Word va Excel fayllarini aylantirib, yangi fayl sifatida saqlaydi.
+tip_btnCheck	Finds old letters, Cyrillic letters inside Latin words, wrong look-alike characters and inconsistent apostrophes. Changes nothing.	Находит старые буквы, кириллицу внутри латинских слов, неверные похожие символы и разные апострофы. Ничего не меняет.	Eski harflarni, lotin sözlar içidagi kirill harflarini, notöğri öxşaş belgilarni va har xil apostroflarni topadi. Heç nimani özgartirmaydi.
+tip_btnReview	Goes through the words that were not converted automatically (foreign words, exceptions, possible Russian text).	Показывает по одному слова, которые не были преобразованы автоматически (иностранные слова, исключения, возможный русский текст).	Avtomatik aylantirilmagan sözlarni (çet sözlar, istisnolar, rusça matn) birma-bir körsatadi.
+tip_btnFixLook	Replaces Cyrillic look-alikes inside Latin words and wrong characters (Ș, ı, combining marks) with the correct letters.	Заменяет кириллические двойники внутри латинских слов и неверные символы (Ș, ı, комбинируемые знаки) правильными буквами.	Lotin sözlar içidagi kirill harflarini va notöğri belgilarni (Ș, ı, qöşma belgilar) töğri harflarga almaştiradi.
+tip_btnPreview	Shows how many changes would be made, by type, without changing anything.	Показывает, сколько изменений будет сделано (по типам), ничего не меняя.	Heç nimani özgartirmasdan, qança özgariş bölişini turlari böyiça körsatadi.
+tip_btnNormalize	Makes all oʻ/gʻ signs and tutuq signs the same character (see Settings).	Приводит все знаки oʻ/gʻ и тутук к одному символу (см. Настройки).	Barça oʻ/gʻ va tutuq belgilarini bir xil belgiga keltiradi (Sozlamalarga qarang).
+tip_btnReport	Opens the report of the last run in a NEW document. Your file is never changed.	Открывает отчёт о последнем запуске в НОВОМ документе. Ваш файл не меняется.	Oxirgi işga tuşiriş hisobotini YANGI hujjatda oçadi. Sizning faylingiz özgarmaydi.
+tip_btnUndo	Reverts the last conversion (Excel cannot undo macros; a backup copy is also saved).	Отменяет последнее преобразование (Excel не умеет отменять макросы; резервная копия тоже сохраняется).	Oxirgi aylantirişni bekor qiladi (Excel makrolarni bekor qila olmaydi; zaxira nusxa ham saqlanadi).
+tip_btnUndo_Word	In Word one Ctrl+Z undoes the whole conversion.	В Word одно нажатие Ctrl+Z отменяет всё преобразование.	Word'da bitta Ctrl+Z butun aylantirişni bekor qiladi.
+tip_tbTrack	Record the conversion as tracked changes, so every change can be accepted or rejected.	Записывать преобразование как исправления, чтобы каждое изменение можно было принять или отклонить.	Aylantirişni tuzatişlar sifatida yozib boriş: har bir özgarişni qabul qiliş yoki rad etiş mumkin.
+tip_btnRemoveHl	Removes the temporary highlights made by Check.	Убирает временное выделение, сделанное проверкой.	Tekşiruv qilgan vaqtinçalik belgilaşlarni olib taşlaydi.
+tip_btnExceptions	Opens exceptions.txt (words that are never converted, s+h / c+h exceptions).	Открывает exceptions.txt (слова, которые не преобразуются, исключения s+h / c+h).	exceptions.txt faylini oçadi (aylantirilmaydigan sözlar, s+h / c+h istisnolari).
+tip_btnMapping	Opens mapping.ini - the one table that defines all letters.	Открывает mapping.ini — единственную таблицу, где заданы все буквы.	mapping.ini faylini oçadi — barça harflar belgilangan yagona jadval.
+about_text	Converts Uzbek texts to the new Latin alphabet (Law OʻRQ-1184 of 21.10.2026: Gʻ→Ğ, Oʻ→Ö, Sh→Ş, Ch→Ç) without changing formatting. Works offline.	Преобразует узбекские тексты в новый латинский алфавит (Закон ЗРУ-1184 от 21.10.2026: Gʻ→Ğ, Oʻ→Ö, Sh→Ş, Ch→Ç) без изменения форматирования. Работает без интернета.	Özbek matnlarini yangi lotin alifbosiga (21.10.2026 yildagi ÖRQ-1184-son Qonun: Gʻ→Ğ, Oʻ→Ö, Sh→Ş, Ch→Ç) formatni özgartirmasdan aylantiradi. Internetsiz işlaydi.
+about_files	Settings, mapping table and exceptions:	Настройки, таблица букв и исключения:	Sozlamalar, harflar jadvali va istisnolar:
+msg_error	An error occurred:	Произошла ошибка:	Xatolik yuz berdi:
+msg_restart_lang	Restart Word/Excel to see the new language on the ribbon.	Перезапустите Word/Excel, чтобы увидеть новый язык на ленте.	Lentada yangi tilni köriş uçun Word/Excel'ni qayta işga tuşiring.
+msg_reloaded	Settings, mapping table and exceptions were reloaded.	Настройки, таблица букв и исключения перечитаны.	Sozlamalar, harflar jadvali va istisnolar qayta yuklandi.
+msg_no_document	Open a document first.	Сначала откройте документ.	Avval hujjatni oçing.
+msg_doc_protected	The document is protected. Remove the protection yourself if you want to convert it.	Документ защищён. Снимите защиту самостоятельно, если хотите его преобразовать.	Hujjat himoyalangan. Aylantiriş uçun himoyani özingiz olib taşlang.
+msg_sheet_protected	The sheet is protected. Protected sheets are never changed.	Лист защищён. Защищённые листы не изменяются.	Varaq himoyalangan. Himoyalangan varaqlar özgartirilmaydi.
+msg_verify_failed	The structure check found differences, so the conversion was UNDONE. The file is unchanged.	Проверка структуры обнаружила отличия, поэтому преобразование ОТМЕНЕНО. Файл не изменён.	Tuzilma tekşiruvi farq topdi, şuning uçun aylantiriş BEKOR QILINDI. Fayl özgarmadi.
+msg_review_now	Review the ambiguous words now?	Просмотреть сомнительные слова сейчас?	Noaniq sözlarni hozir körib çiqasizmi?
+msg_no_selection	Select the text (cells) to convert first.	Сначала выделите текст (ячейки).	Avval aylantiriladigan matnni (kataklarni) tanlang.
+msg_backup_created	Backup copy:	Резервная копия:	Zaxira nusxa:
+msg_backup_unsaved	Note: unsaved changes are not in the backup copy (Ctrl+Z still works).	Примечание: несохранённые изменения не попали в копию (Ctrl+Z работает).	Eslatma: saqlanmagan özgarişlar nusxaga kirmadi (Ctrl+Z işlaydi).
+msg_backup_failed	The backup copy could not be created:	Не удалось создать резервную копию:	Zaxira nusxa yaratib bölmadi:
+msg_continue	Continue anyway?	Продолжить всё равно?	Baribir davom ettirilsinmi?
+msg_preview_head	PREVIEW - nothing was changed.	ПРЕДПРОСМОТР — ничего не изменено.	OLDINDAN KÖRIŞ — heç narsa özgartirilmadi.
+msg_normalized	Apostrophes normalized: {0}	Нормализовано апострофов: {0}	Bir xillaştirilgan apostroflar: {0}
+msg_fixed	Characters fixed: {0}	Исправлено символов: {0}	Tuzatilgan belgilar: {0}
+msg_check_clean	No problems found.	Проблем не найдено.	Muammo topilmadi.
+msg_remove_hl_color	Remove all Yangi alifbo highlights (highlight colour from Settings) from this document?	Убрать из документа все выделения Yangi alifbo (цвет из настроек)?	Hujjatdagi barça Yangi alifbo belgilaşlarini (sozlamalardagi rang) olib taşlaysizmi?
+msg_hl_removed	Highlights removed: {0}	Выделений убрано: {0}	Olib taşlangan belgilaşlar: {0}
+msg_no_ambiguous	There are no ambiguous words.	Сомнительных слов нет.	Noaniq sözlar yöq.
+msg_no_report	There is no report yet. Run a conversion or a preview first.	Отчёта пока нет. Сначала выполните преобразование или предпросмотр.	Hali hisobot yöq. Avval aylantiriş yoki oldindan körişni bajaring.
+msg_word_undo	In Word, press Ctrl+Z once to undo the whole conversion.	В Word нажмите Ctrl+Z один раз, чтобы отменить всё преобразование.	Word'da butun aylantirişni bekor qiliş uçun Ctrl+Z ni bir marta bosing.
+msg_russian_ask	This paragraph looks Russian. Convert it?\n(Yes = convert, No = skip, Cancel = skip all the others)	Этот абзац похож на русский. Преобразовать?\n(Да — преобразовать, Нет — пропустить, Отмена — пропустить все остальные)	Bu xatboşi rusçaga öxşaydi. Aylantirilsinmi?\n(Ha — aylantiriş, Yöq — ötkazib yuboriş, Bekor — qolganlarini ötkazib yuboriş)
+msg_pivot_skipped	Sheet "{0}": {1} pivot table(s) skipped (pivot caches are never changed).	Лист «{0}»: пропущено сводных таблиц: {1} (кэш сводных таблиц не изменяется).	«{0}» varaği: {1} ta yiğma jadval ötkazib yuborildi (keş özgartirilmaydi).
+msg_sheet_rename_warn	Sheets were renamed. Excel has updated the formulas that refer to them automatically.	Листы переименованы. Excel автоматически обновил ссылающиеся на них формулы.	Varaqlar qayta nomlandi. Excel ularga havola qiluvçi formulalarni avtomatik yangiladi.
+msg_undo_done	Undone: {0} change(s).	Отменено изменений: {0}.	Bekor qilingan özgarişlar: {0}.
+msg_nothing_undo	There is nothing to undo.	Нечего отменять.	Bekor qilinadigan narsa yöq.
+msg_undo_confirm	Undo the last conversion ({0} entries) in {1}?	Отменить последнее преобразование ({0} записей) в {1}?	{1} faylidagi oxirgi aylantiriş ({0} ta yozuv) bekor qilinsinmi?
+msg_excel_undo_hint	Ctrl+Z or "Undo last conversion" reverts it; a backup copy was saved.	Ctrl+Z или «Отменить преобразование» вернёт изменения; резервная копия сохранена.	Ctrl+Z yoki «Aylantirişni bekor qiliş» uni qaytaradi; zaxira nusxa saqlandi.
+msg_in_header	The text is in the page header/footer:	Текст находится в колонтитуле:	Matn kolontitulda:
+msg_save_with_hl	Check highlights are still on. Remove them before saving?	Выделения проверки ещё не убраны. Убрать перед сохранением?	Tekşiruv belgilaşlari hali turibdi. Saqlaşdan oldin olib taşlansinmi?
+msg_exc_added	"{0}" was added to the exceptions.	«{0}» добавлено в исключения.	«{0}» istisnolarga qöşildi.
+msg_open_report	Open the report?	Открыть отчёт?	Hisobotni oçasizmi?
+undo_name	Yangi alifbo conversion	Преобразование Yangi alifbo	Yangi alifbo aylantirişi
+verify_changed	changed	изменено	özgardi
+verify_len	Text length check failed in ranges:	Проверка длины текста не пройдена, фрагментов:	Matn uzunligi tekşiruvidan ötmagan qismlar:
+verify_numfmt	Number format changed in cells:	Изменился числовой формат ячеек:	Son formati özgargan kataklar:
+tests_pick	Select tests/corpus.txt	Выберите tests/corpus.txt	tests/corpus.txt faylini tanlang
+rep_title	Conversion report	Отчёт о преобразовании	Aylantiriş hisoboti
+rep_title_convert	Conversion	Преобразование	Aylantiriş
+rep_title_preview	Preview	Предпросмотр	Oldindan köriş
+rep_batch_title	Batch conversion	Пакетное преобразование	Paket aylantiriş
+rep_docprop	Document property	Свойство документа	Hujjat xossasi
+rep_sum_changes	Changes made: {0}	Изменений: {0}	Özgarişlar: {0}
+rep_sum_ambig	Ambiguous (not converted, see Review): {0}	Сомнительные (не преобразованы, см. «Просмотр»): {0}	Noaniq (aylantirilmadi, «Körib çiqiş»): {0}
+rep_sum_skipped	Skipped: {0}	Пропущено: {0}	Ötkazib yuborildi: {0}
+rep_sum_files	Files: {0}	Файлов: {0}	Fayllar: {0}
+rep_verify_ok	Structure check: OK (only letters changed)	Проверка структуры: OK (изменены только буквы)	Tuzilma tekşiruvi: OK (faqat harflar özgardi)
+rep_verify_fail	Structure check FAILED - the conversion was undone:	Проверка структуры НЕ пройдена — преобразование отменено:	Tuzilma tekşiruvidan ötmadi — aylantiriş bekor qilindi:
+rep_sec_summary	Summary	Итоги	Xulosa
+rep_sec_rules	Changes by rule	Изменения по правилам	Qoidalar böyiça özgarişlar
+rep_sec_words	Changed words	Изменённые слова	Özgargan sözlar
+rep_sec_ambig	Ambiguous words	Сомнительные слова	Noaniq sözlar
+rep_sec_skipped	Skipped	Пропущено	Ötkazib yuborilganlar
+rep_sec_files	Files	Файлы	Fayllar
+rep_col_rule	Rule	Правило	Qoida
+rep_col_count	Count	Кол-во	Soni
+rep_col_before	Before	Было	Avval
+rep_col_after	After	Стало	Keyin
+rep_col_reason	Reason	Причина	Sabab
+rep_col_word	Word	Слово	Söz
+rep_col_text	Text	Текст	Matn
+rep_col_item	Item	Параметр	Band
+rep_col_value	Value	Значение	Qiymat
+rep_col_file	File	Файл	Fayl
+rep_col_status	Status	Статус	Holat
+rep_col_message	Message	Сообщение	Xabar
+rep_target	File	Файл	Fayl
+rep_direction	Direction	Направление	Yönaliş
+rep_started	Started	Начало	Boşlandi
+rep_version	Version	Версия	Versiya
+rep_applied	Changes	Изменения	Özgarişlar
+rep_ambiguous	Ambiguous	Сомнительные	Noaniq
+rep_skipped	Skipped	Пропущено	Ötkazib yuborildi
+rep_verify	Structure check	Проверка структуры	Tuzilma tekşiruvi
+rep_files	Files	Файлы	Fayllar
+rep_note	Note	Примечание	Izoh
+apos_mod	oʻ/gʻ sign	знак oʻ/gʻ	oʻ/gʻ belgisi
+apos_tutuq	tutuq sign	знак тутук	tutuq belgisi
+batch_nofiles	No Word or Excel files found.	Файлы Word или Excel не найдены.	Word yoki Excel fayllari topilmadi.
+batch_cancelled	Cancelled by the user.	Отменено пользователем.	Foydalanuvçi tomonidan bekor qilindi.
+batch_ok	OK	Готово	Tayyor
+batch_err	Error	Ошибка	Xato
+batch_summary	Converted {0} of {1} files.	Преобразовано файлов: {0} из {1}.	{1} ta fayldan {0} tasi aylantirildi.
+batch_no_addin	The other add-in was not found: {0}	Вторая надстройка не найдена: {0}	Ikkinçi qöşimça topilmadi: {0}
+batch_progress	File {0} of {1}	Файл {0} из {1}	{0} / {1} fayl
+batch_folder	Folder with documents	Папка с документами	Hujjatlar papkasi
+batch_subfolders	Include subfolders	Включая вложенные папки	Içki papkalar bilan
+batch_word	Word files (.docx .doc .docm)	Файлы Word (.docx .doc .docm)	Word fayllari (.docx .doc .docm)
+batch_excel	Excel files (.xlsx .xls .xlsm)	Файлы Excel (.xlsx .xls .xlsm)	Excel fayllari (.xlsx .xls .xlsm)
+batch_opt_suffix	Save with suffix:	Сохранить с суффиксом:	Qöşimça bilan saqlaş:
+batch_opt_folder	Save to folder:	Сохранить в папку:	Papkaga saqlaş:
+batch_overwrite	Overwrite the original files (NOT recommended; a backup is made first)	Перезаписать исходные файлы (НЕ рекомендуется; сначала делается копия)	Asl fayllar ustidan yoziş (TAVSIYA ETILMAYDI; avval zaxira nusxa olinadi)
+batch_overwrite_warn	The original files will be replaced. Are you sure?	Исходные файлы будут заменены. Вы уверены?	Asl fayllar almaştiriladi. Işonçingiz komilmi?
+batch_badfolder	Choose an existing folder.	Выберите существующую папку.	Mavjud papkani tanlang.
+batch_badout	Choose the output folder.	Выберите папку для результатов.	Natijalar uçun papkani tanlang.
+batch_start	Start	Начать	Boşlaş
+set_page_general	General	Общие	Umumiy
+set_page_word	Word	Word	Word
+set_page_excel	Excel	Excel	Excel
+set_page_backup	Backup	Резервные копии	Zaxira nusxa
+set_uilang	Interface language:	Язык интерфейса:	Interfeys tili:
+set_direction	Conversion direction:	Направление:	Yönaliş:
+set_ambig	Ambiguous words:	Сомнительные слова:	Noaniq sözlar:
+set_russian	Russian text (Cyrillic):	Русский текст (кириллица):	Rusça matn (kirill):
+set_tutuq	Tutuq sign:	Знак тутук:	Tutuq belgisi:
+set_oldmod	Old oʻ/gʻ sign (New → Old):	Знак oʻ/gʻ (Новая → Старая):	Eski oʻ/gʻ belgisi (Yangi → Eski):
+opt_skip	skip (review later)	пропускать (просмотр потом)	ötkazib yuboriş (keyin körib çiqiş)
+opt_convert	convert	преобразовывать	aylantiriş
+opt_ask	ask	спрашивать	söraş
+set_skipcodes	Skip codes and identifiers (SH-102, A12B)	Пропускать коды и идентификаторы (SH-102, A12B)	Kodlar va identifikatorlarni ötkazib yuboriş (SH-102, A12B)
+set_skipforeign	Do not convert foreign-looking words automatically (Chicago, ChatGPT)	Не преобразовывать автоматически иностранные слова (Chicago, ChatGPT)	Çet sözlarga öxşaganlarni avtomatik aylantirmaslik (Chicago, ChatGPT)
+set_skiplangtag	Skip text whose Word language is English or Russian	Пропускать текст, у которого в Word указан английский или русский язык	Word'da ingliz yoki rus tili belgilangan matnni ötkazib yuboriş
+set_langoverride	...but convert it when the paragraph is clearly Uzbek	...но преобразовывать, если абзац явно узбекский	...lekin xatboşi aniq özbekça bölsa, aylantiriş
+set_normtutuq	After conversion, unify the tutuq sign (apostrophe between letters)	После преобразования унифицировать знак тутук (апостроф между буквами)	Aylantirişdan keyin tutuq belgisini bir xil qiliş (harflar orasidagi apostrof)
+set_offerreview	Offer to review ambiguous words after conversion	Предлагать просмотр сомнительных слов после преобразования	Aylantirişdan söng noaniq sözlarni körib çiqişni taklif qiliş
+set_showreport	Open the report after every conversion	Открывать отчёт после каждого преобразования	Har bir aylantirişdan söng hisobotni oçiş
+set_w_comments	Convert comments	Преобразовывать примечания	Şarhlarni aylantiriş
+set_w_headers	Convert headers and footers	Преобразовывать колонтитулы	Kolontitullarni aylantiriş
+set_w_footnotes	Convert footnotes and endnotes	Преобразовывать сноски	Izohlarni aylantiriş
+set_w_textboxes	Convert text boxes and shapes	Преобразовывать надписи и фигуры	Matn maydonlari va şakllarni aylantiriş
+set_w_docprops	Convert document properties (title, subject...)	Преобразовывать свойства документа (название, тема...)	Hujjat xossalarini aylantiriş (sarlavha, mavzu...)
+set_w_track	Convert with Track Changes	Преобразовывать с исправлениями	Tuzatişlar bilan aylantiriş
+set_w_backup	Copy the saved file before converting	Копировать сохранённый файл перед преобразованием	Aylantirişdan oldin saqlangan faylning nusxasini oliş
+set_verify	Verify the structure after conversion (undo if anything else changed)	Проверять структуру после преобразования (отмена при любых отличиях)	Aylantirişdan söng tuzilmani tekşiriş (boşqa narsa özgarsa bekor qiliş)
+set_x_sheetnames	Convert sheet names	Преобразовывать имена листов	Varaq nomlarini aylantiriş
+set_x_comments	Convert notes (comments)	Преобразовывать примечания	Izohlarni aylantiriş
+set_x_shapes	Convert shapes and text boxes	Преобразовывать фигуры и надписи	Şakllar va matn maydonlarini aylantiriş
+set_x_charts	Convert chart titles, axis titles and custom data labels	Преобразовывать заголовки диаграмм, осей и подписи данных	Diagramma va öq sarlavhalarini, yorliqlarni aylantiriş
+set_x_headers	Convert headers and footers	Преобразовывать колонтитулы	Kolontitullarni aylantiriş
+set_x_validation	Convert data validation lists	Преобразовывать списки проверки данных	Ma'lumotlarni tekşiriş röyxatlarini aylantiriş
+set_x_tableheaders	Convert table (ListObject) headers	Преобразовывать заголовки таблиц (ListObject)	Jadval (ListObject) sarlavhalarini aylantiriş
+set_x_note	Formulas, numbers, dates, pivot tables and protected sheets are never changed. Renaming sheets or table headers makes Excel rewrite the formulas that refer to them.	Формулы, числа, даты, сводные таблицы и защищённые листы никогда не меняются. Переименование листов или заголовков таблиц изменяет ссылающиеся на них формулы.	Formulalar, raqamlar, sanalar, yiğma jadvallar va himoyalangan varaqlar heç qaçon özgartirilmaydi. Varaq yoki jadval sarlavhasini özgartiriş unga havola qiluvçi formulalarni ham özgartiradi.
+set_backupfolder	Backup folder (empty = next to the original file):	Папка для резервных копий (пусто = рядом с файлом):	Zaxira nusxalar papkasi (böş = asl fayl yonida):
+set_batchbackup	In batch mode, back up originals before overwriting them	В пакетном режиме копировать исходные файлы перед перезаписью	Paket rejimida asl fayllar ustidan yozişdan oldin nusxa oliş
+set_backup_note	Excel: a backup copy is ALWAYS saved before a conversion, and "Undo last conversion" can revert it. Word: one Ctrl+Z undoes the whole conversion.	Excel: перед преобразованием ВСЕГДА сохраняется резервная копия, а «Отменить преобразование» возвращает изменения. Word: одно Ctrl+Z отменяет всё преобразование.	Excel: aylantirişdan oldin HAR DOIM zaxira nusxa saqlanadi, «Aylantirişni bekor qiliş» uni qaytaradi. Word: bitta Ctrl+Z butun aylantirişni bekor qiladi.
+btn_browse	Browse...	Обзор...	Tanlaş...
+btn_openfolder	Open folder	Открыть папку	Papkani oçiş
+btn_reload	Reload	Перечитать	Qayta yuklaş
+btn_ok	OK	OK	OK
+btn_cancel	Cancel	Отмена	Bekor qiliş
+btn_close	Close	Закрыть	Yopiş
+btn_highlight	Highlight	Выделить цветом	Belgilaş
+btn_recheck	Check again	Проверить снова	Qayta tekşiriş
+frm_results	Check results	Результаты проверки	Tekşiruv natijalari
+flt_all	All findings	Все находки	Barça topilmalar
+res_summary	Found: {0}. Shown: {1}. Click an item to go to it.	Найдено: {0}. Показано: {1}. Щёлкните строку, чтобы перейти.	Topildi: {0}. Körsatilgan: {1}. Ötiş uçun qatorni bosing.
+res_summary_more	Found: {0}. Only the first {1} are listed.	Найдено: {0}. Показаны первые {1}.	Topildi: {0}. Faqat birinçi {1} tasi körsatilgan.
+rev_word	Word:	Слово:	Söz:
+rev_new	Proposed:	Предлагается:	Taklif:
+rev_reason	Reason:	Причина:	Sabab:
+rev_where	Location:	Место:	Joyi:
+rev_convert	Convert	Преобразовать	Aylantiriş
+rev_skip	Skip	Пропустить	Ötkazib yuboriş
+rev_convertall	Convert all	Преобразовать все	Barçasini aylantiriş
+rev_skipall	Skip all	Пропустить все	Barçasini ötkazib yuboriş
+rev_addexc	Add to exceptions (never convert)	В исключения (никогда не преобразовывать)	Istisnolarga qöşiş (heç qaçon aylantirmaslik)
+rev_prev	< Back	< Назад	< Orqaga
+rev_hint	"Convert all" / "Skip all" apply to every occurrence of the same word.	«Преобразовать все» / «Пропустить все» действуют на все вхождения того же слова.	«Barçasini ...» tugmalari xuddi şu sözning barça uçraşlariga taʼsir qiladi.
+rev_counter	Item {0} of {1} (pending: {2})	Элемент {0} из {1} (осталось: {2})	{1} tadan {0}-band (qolgan: {2})
+rev_done	Done. Converted: {0}	Готово. Преобразовано: {0}	Tayyor. Aylantirildi: {0}
+where_textbox	Text box	Надпись	Matn maydoni
+where_headershape	Header/footer shape	Фигура в колонтитуле	Kolontituldagi şakl
+where_main	Main text	Основной текст	Asosiy matn
+where_footnote	Footnotes	Сноски	Izohlar
+where_endnote	Endnotes	Концевые сноски	Oxirgi izohlar
+where_comment	Comments	Примечания	Şarhlar
+where_header	Header/footer	Колонтитул	Kolontitul
+where_other	Other	Другое	Boşqa
+where_selection	selection	выделение	tanlangan qism
+where_charttitle	chart title	заголовок диаграммы	diagramma sarlavhasi
+where_axistitle	axis title	название оси	öq nomi
+where_datalabel	data label	подпись данных	maʼlumot yorliği
+where_validation	validation list	список проверки	tekşiriş röyxati
+where_sheetname	Sheet name	Имя листа	Varaq nomi
+rule_O2N_o	Oʻ → Ö	Oʻ → Ö	Oʻ → Ö
+rule_O2N_g	Gʻ → Ğ	Gʻ → Ğ	Gʻ → Ğ
+rule_O2N_sh	Sh → Ş	Sh → Ş	Sh → Ş
+rule_O2N_ch	Ch → Ç	Ch → Ç	Ch → Ç
+rule_C2N	Cyrillic {0}	Кириллица {0}	Kirill {0}
+rule_N2O	New {0} → old	Новая {0} → старая	Yangi {0} → eski
+rule_TUTUQ	Tutuq sign unified	Знак тутук унифицирован	Tutuq belgisi bir xillaştirildi
+rule_NORM_APOS	Apostrophe normalized	Апостроф нормализован	Apostrof bir xillaştirildi
+rule_PROTECT	Protected text	Защищённый текст	Himoyalangan matn
+rule_CHK_OLD	Old letter	Старая буква	Eski harf
+rule_CHK_HOMOGLYPH	Mixed Cyrillic/Latin	Смесь кириллицы и латиницы	Kirill/lotin aralaş
+rule_CHK_LOOKALIKE	Wrong look-alike character	Неверный похожий символ	Notöğri öxşaş belgi
+rule_CHK_APOS	Inconsistent apostrophe	Разные апострофы	Har xil apostrof
+rule_CHK_AMBIG	Ambiguous word	Сомнительное слово	Noaniq söz
+rule_SKIP_URL	Web address / file name	Веб-адрес / имя файла	Veb-manzil / fayl nomi
+rule_SKIP_EMAIL	E-mail address	Адрес эл. почты	Elektron poçta
+rule_SKIP_PATH	File path	Путь к файлу	Fayl yöli
+rule_SKIP_HASHTAG	Hashtag	Хэштег	Xeşteg
+rule_SKIP_MENTION	@mention	@упоминание	@eslatma
+rule_SKIP_CODE	Code / identifier	Код / идентификатор	Kod / identifikator
+rule_SKIP_IGNORE	In the ignore list	В списке исключений	Istisnolar röyxatida
+rule_SKIP_FOREIGN	Looks foreign	Похоже на иностранное слово	Çet sözga öxşaydi
+rule_SKIP_EXCEPTION	Exception: s+h / c+h are separate letters	Исключение: s+h / c+h — отдельные буквы	Istisno: s+h / c+h alohida harflar
+rule_SKIP_QUOTE	The apostrophe may be a closing quote	Апостроф может быть закрывающей кавычкой	Apostrof yopuvçi qöştirnoq bölişi mumkin
+rule_SKIP_RUSSIAN	Probably Russian text	Вероятно, русский текст	Ehtimol, rusça matn
+rule_SKIP_LANGTAG	Language: English/Russian	Язык текста: английский/русский	Matn tili: ingliz/rus
+rule_SKIP_UNMAPPED	Could not be mapped safely	Невозможно безопасно сопоставить	Xavfsiz aniqlab bölmadi
+rule_SKIP_MISMATCH	Text differed - not changed	Текст отличался — не изменено	Matn farq qildi — özgartirilmadi
+rule_SKIP_LOCKED	Locked / protected	Заблокировано / защищено	Qulflangan / himoyalangan
+rule_SKIP_PROTECTED	Protected sheet / structure	Защищённый лист / структура	Himoyalangan varaq / tuzilma
+rule_SKIP_PIVOT	Pivot table	Сводная таблица	Yiğma jadval
+rule_SKIP_TABLEHEADER	Table header	Заголовок таблицы	Jadval sarlavhasi
+rule_SKIP_FORMULA	Text inside a formula (not changed)	Текст внутри формулы (не изменён)	Formula içidagi matn (özgartirilmadi)
+rule_SKIP_SHEETNAME	Sheet name not allowed	Недопустимое имя листа	Varaq nomi mumkin emas
+rule_SKIP_THREADED	Threaded comments (not changed)	Цепочки примечаний (не изменены)	Muhokama izohlari (özgartirilmadi)
+rule_SKIP_LINKED	Linked to a cell (not changed)	Связано с ячейкой (не изменено)	Katakka boğlangan (özgartirilmadi)
+rule_SKIP_VALIDATION	Mixed validation (not changed)	Смешанная проверка данных (не изменена)	Aralaş tekşiruv (özgartirilmadi)
+rule_SKIP_REVISION	Inside a tracked change - accept or reject it first	Внутри исправления — сначала примите или отклоните	Tuzatiş içida — avval qabul qiling yoki rad eting

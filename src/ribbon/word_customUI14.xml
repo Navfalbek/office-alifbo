@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Yangi Alifbo - Word ribbon. All labels come from Rb_GetLabel (modLang). -->
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="Rb_OnLoad">
+  <ribbon>
+    <tabs>
+      <tab id="tabYangiAlifbo" getLabel="Rb_GetLabel" keytip="YA">
+        <group id="grpConvert" getLabel="Rb_GetLabel" imageMso="Translate">
+          <button id="btnConvertAll" size="large" imageMso="Translate" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnBatch" size="large" imageMso="FileOpen" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <dropDown id="ddDirection" showLabel="false" sizeString="Eski lotin xxx Yangi lotinxx"
+                    getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"
+                    getItemCount="Rb_DirCount" getItemLabel="Rb_DirLabel" getItemID="Rb_DirID"
+                    getSelectedItemIndex="Rb_DirSelected" onAction="Rb_DirAction"/>
+          <button id="btnConvertSel" size="normal" imageMso="ReplaceDialog" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <toggleButton id="tbTrack" size="normal" imageMso="ReviewTrackChanges"
+                  getPressed="Rb_TrackPressed" onAction="Rb_TrackAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+        </group>
+        <group id="grpCheck" getLabel="Rb_GetLabel" imageMso="Spelling">
+          <button id="btnCheck" size="large" imageMso="Spelling" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnReview" size="large" imageMso="FindDialog" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnFixLook" size="normal" imageMso="SymbolInsert" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnRemoveHl" size="normal" imageMso="TextHighlightColorPicker" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+        </group>
+        <group id="grpTools" getLabel="Rb_GetLabel" imageMso="FilePrintPreview">
+          <button id="btnPreview" size="large" imageMso="FilePrintPreview" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnReport" size="large" imageMso="CreateReport" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnNormalize" size="normal" imageMso="ClearFormatting" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnUndo" size="normal" imageMso="Undo" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+        </group>
+        <group id="grpSettings" getLabel="Rb_GetLabel" imageMso="PropertySheet">
+          <button id="btnSettings" size="large" imageMso="PropertySheet" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <dropDown id="ddLang" showLabel="false" sizeString="Özbekça (yangi)xx"
+                    getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"
+                    getItemCount="Rb_LangCount" getItemLabel="Rb_LangLabel" getItemID="Rb_LangID"
+                    getSelectedItemIndex="Rb_LangSelected" onAction="Rb_LangAction"/>
+          <button id="btnExceptions" size="normal" imageMso="ReviewEditComment" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnMapping" size="normal" imageMso="TableInsert" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+          <button id="btnAbout" size="normal" imageMso="Help" onAction="Rb_OnAction"
+                  getLabel="Rb_GetLabel" getScreentip="Rb_GetScreentip" getSupertip="Rb_GetSupertip"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

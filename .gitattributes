@@ -1,0 +1,14 @@
+# VBA import requires CRLF line endings
+*.bas  text eol=crlf
+*.cls  text eol=crlf
+*.vba  text eol=crlf
+*.ps1  text eol=crlf
+*.ini  text eol=crlf
+*.txt  text eol=crlf
+*.tsv  text eol=crlf
+*.xml  text eol=crlf
+*.md   text eol=lf
+*.dotm binary
+*.xlam binary
+*.docx binary
+*.xlsx binary
