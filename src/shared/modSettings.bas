@@ -14,7 +14,7 @@ Attribute VB_Name = "modSettings"
 '==============================================================================
 Option Explicit
 
-Public Const YA_VERSION As String = "1.0.0"
+Public Const YA_VERSION As String = "1.0.1"
 Public Const YA_PRODUCT As String = "Yangi Alifbo"
 
 Private mSet As Object          ' Scripting.Dictionary  "section|key" (lower) -> value
