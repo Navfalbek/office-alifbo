@@ -93,7 +93,7 @@ End Sub
 ' Direction drop-down
 '------------------------------------------------------------------------------
 Public Sub Rb_DirCount(control As IRibbonControl, ByRef count)
-    count = 3
+    count = YA_DIR_MAX
 End Sub
 
 Public Sub Rb_DirLabel(control As IRibbonControl, index As Integer, ByRef label)

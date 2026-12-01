@@ -92,6 +92,7 @@ Public Function DirName(ByVal d As Long) As String
     Select Case d
         Case 2: DirName = L("dir2")
         Case 3: DirName = L("dir3")
+        Case 4: DirName = L("dir4")
         Case Else: DirName = L("dir1")
     End Select
 End Function
@@ -105,6 +106,8 @@ Public Function RuleName(ByVal rule As String) As String
         RuleName = LF("rule_C2N", Mid$(rule, 5))
     ElseIf Left$(rule, 4) = "N2O:" Then
         RuleName = LF("rule_N2O", Mid$(rule, 5))
+    ElseIf Left$(rule, 4) = "N2C:" Then
+        RuleName = LF("rule_N2C", Mid$(rule, 5))
     ElseIf Lang_Exists(k) Then
         RuleName = L(k)
     Else

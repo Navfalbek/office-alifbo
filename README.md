@@ -22,7 +22,7 @@ tegmasdan**.
 
 ### Nima qiladi
 
-- **Eski lotin → Yangi**, **Kirill → Yangi**, **Yangi → Eski lotin**.
+- **Eski lotin → Yangi**, **Kirill → Yangi**, **Yangi → Eski lotin**, **Yangi lotin → Kirill**.
 - Har bir oʻzgarish *aynan oʻsha harflarni* almaştiradi (`sh` → `ş` uçun faqat 2 ta belgi),
   şuning uçun qalin/kursiv harflar, maydonlar, izohlar, şarhlar, xatçöplar, kontent
   kontrollari, rasmlar va tuzatişlar (Track Changes) buzilmaydi.
@@ -87,7 +87,8 @@ Barça fayllar `%APPDATA%\YangiAlifbo\` papkasida (birinçi işga tuşganda yara
 - `mapping.ini` — **yagona harflar jadvali** (eski→yangi, kirill→yangi, öxşaş belgilar,
   rus tilini aniqlaş söz röyxatlari). Kodni özgartirmasdan tuzatiş mumkin.
 - `exceptions.txt` — `[NoMerge]` (s+h, c+h alohida harf: `Is|hoq*`), `[Ignore]`
-  (heç qaçon aylantirilmaydigan sözlar), `[ForceConvert]`.
+  (heç qaçon aylantirilmaydigan sözlar), `[ForceConvert]`, `[ToCyrillic]` (yangi lotin →
+  kirill uçun luğat: `sentner* = центнер`, `oktyabr = октябрь`).
 - `settings.ini` — barça sozlamalar.
 
 Özgartirgandan söng: Sozlamalar → «Qayta yuklaş».
@@ -102,7 +103,15 @@ Two add-ins with one shared conversion engine:
 
 - **Old Latin → New**, **Cyrillic → New** (1995 spelling rules adapted: `Е` → `Ye` at word
   start / after vowels / after `ъ ь`, `Ц` → `S` / `Ts`, `ъ` → tutuq, `ь` dropped, `ьо` → `yo`,
-  correct Title/ALL-CAPS for `Ё Ю Я`), **New → Old Latin**.
+  correct Title/ALL-CAPS for `Ё Ю Я`), **New → Old Latin**, **New Latin → Cyrillic**.
+- New Latin → Cyrillic: `ö ğ ş ç` → `ў ғ ш ч`, `q h x` → `қ ҳ х`, `yo yu ya` → `ё ю я`,
+  `ye` → `е` (at word start / after a vowel) or `ъе` (after a consonant, `obyekt` →
+  `объект`), `e` → `э` at word start / after a vowel (`ekin` → `экин`), tutuq → `ъ`
+  (`maʼlumot` → `маълумот`). What letters alone cannot know (`ц`, `ь`, `ъ` in Russian
+  loanwords, month names: `sentner` → `центнер`, `kompyuter` → `компьютер`, `oktyabr` →
+  `октябрь`) comes from the user dictionary `[ToCyrillic]` in `exceptions.txt`. Brands
+  and foreign words (`c`, `w`, `sh`, `th`, `ph`, inner capitals), Roman numerals (`XXI`),
+  codes, URLs and e-mails stay Latin.
 - Every apostrophe variant after o/g is accepted (`ʻ ‘ ' ` ’ ʼ ´`).
 - `Sh/SH` → `Ş`, `sh/sH` → `ş`; ALL-CAPS words stay ALL-CAPS (`TOSHKENT` → `TOŞKENT`).
 - Never converted: URLs, e-mails, file paths, hashtags, @mentions, domain/file names,
@@ -206,7 +215,7 @@ Ribbon tab **Yangi alifbo**:
 | File | Content |
 |---|---|
 | `mapping.ini` | **the one letter-mapping table**: apostrophe variants, old→new, new→old, Cyrillic→new (with context rules), Russian/Uzbek detection lists, homoglyphs, look-alikes, foreign markers |
-| `exceptions.txt` | `[NoMerge]` (s+h / c+h are two letters; `\|` marks the split, `*` = any ending), `[Ignore]`, `[ForceConvert]` |
+| `exceptions.txt` | `[NoMerge]` (s+h / c+h are two letters; `\|` marks the split, `*` = any ending), `[Ignore]`, `[ForceConvert]`, `[ToCyrillic]` (New Latin → Cyrillic dictionary: `sentner* = центнер`) |
 | `settings.ini` | all options (also through the Settings dialog); `DebugLog=1` writes `debug.log` |
 
 After editing: Settings → **Reload** (or restart Office). The defaults live in the repo in
@@ -226,7 +235,7 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1 -AllowVbomTemporarily
 2. Word and Excel are automated: a blank `.dotm` / `.xlam` is created, every module, class
    and form is imported, the file is saved.
 3. `customUI/customUI14.xml` and its relationship are injected into the package.
-4. The 278 corpus tests run in both add-ins.
+4. The 347 corpus tests run in both add-ins.
 
 Building needs **"Trust access to the VBA project object model"** (File → Options → Trust
 Center → Trust Center Settings → Macro Settings). `-AllowVbomTemporarily` switches it on for
@@ -243,11 +252,11 @@ as `customUI14.xml`.
 
 ### Tests
 
-- `tests\corpus.txt` — 278 cases (`input<TAB>expected`, sections per direction / mode):
+- `tests\corpus.txt` — 347 cases (`input<TAB>expected`, sections per direction / mode):
   every apostrophe variant, all case forms, punctuation and quotes, `ng`, tutuq words,
   exceptions, foreign words, names, URLs, e-mails, paths, codes, Cyrillic `Е`/`Ц`/`ъ`/`ь`
-  rules, Russian sentences, homoglyphs, look-alikes, apostrophe normalisation, option
-  variants. Run with `modTests.RunAllTests` (Alt+F8) or by the build.
+  rules, Russian sentences, New Latin → Cyrillic (`ё ю я е э ъ`, dictionary, Roman
+  numerals, brands), homoglyphs, look-alikes, apostrophe normalisation, option variants. Run with `modTests.RunAllTests` (Alt+F8) or by the build.
 - `tests\make-samples.ps1` creates `sample.docx` / `sample.xlsx` / `check.docx` that
   exercise every safety rule; `tests\run-integration.ps1` converts them through the built
   add-ins and checks structure, text and formatting independently.
@@ -270,7 +279,9 @@ install.ps1, uninstall.ps1
 
 ### Known limitations
 
-- New Latin → Cyrillic is not implemented yet.
+- New Latin → Cyrillic is rule-based: Russian loanwords with `ц`/`ь`/`ъ` that are not in
+  the `[ToCyrillic]` dictionary come out letter by letter (`stansiya` is in the list,
+  an unlisted `kvitansiya` gives `квитансия`). Add such words to the dictionary.
 - Word language tags are heuristic (see above). Foreign-word detection is heuristic; the
   ignore list and the Review dialog cover the rest.
 - Excel threaded comments (Microsoft 365) are reported, not changed. Pivot tables are

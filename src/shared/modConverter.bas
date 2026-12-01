@@ -19,6 +19,8 @@ Option Explicit
 Public Const YA_DIR_OLD2NEW As Long = 1
 Public Const YA_DIR_CYR2NEW As Long = 2
 Public Const YA_DIR_NEW2OLD As Long = 3
+Public Const YA_DIR_NEW2CYR As Long = 4
+Public Const YA_DIR_MAX As Long = 4
 
 ' --- engine modes
 Public Const YA_MODE_CONVERT As Long = 1     ' compute conversion (host applies)
@@ -91,6 +93,19 @@ Private mRusWords As Object
 Private mRusEnd() As String
 Private mRusEndN As Long
 Private mUzWords As Object
+
+' new latin -> cyrillic
+Private mN2C As Object              ' latin key (1-2 chars, lower) -> index
+Private mN2CCount As Long
+Private mN2COut() As String
+Private mN2CAlt() As String
+Private mN2CRule() As String
+Private mN2CTutuq As String         ' output for the tutuq sign
+Private mLatVowels As String
+Private mTCKey() As String          ' [ToCyrillic] dictionary
+Private mTCVal() As String
+Private mTCPref() As Boolean
+Private mTCN As Long
 
 ' check tables
 Private mHomoC2L As Object
@@ -263,6 +278,37 @@ Private Sub LoadMapping(ByVal t As String)
             End If
         End If
     Next v
+    ' --- new latin -> cyrillic
+    Set mN2C = NewDict()
+    Set c = IniSectionLines(t, "NewToCyrillic")
+    ReDim mN2COut(1 To c.Count + 1): ReDim mN2CAlt(1 To c.Count + 1): ReDim mN2CRule(1 To c.Count + 1)
+    mN2CCount = 0: mN2CTutuq = ChrW(&H44A)
+    For Each v In c
+        p = InStr(1, v, "=")
+        If p > 1 Then
+            lhs = LowerX(Unesc(Trim$(Left$(v, p - 1))))
+            rhs = Unesc(Trim$(Mid$(v, p + 1)))
+            rule = ""
+            at = InStr(1, rhs, "@")
+            If at > 0 Then
+                rule = UCase$(Trim$(Mid$(rhs, at + 1)))
+                rhs = Trim$(Left$(rhs, at - 1))
+            End If
+            parts = Split(rhs, "|")
+            If Len(lhs) = 1 And IsAposChar(lhs) Then
+                mN2CTutuq = CleanOut(parts(0))
+            ElseIf Len(lhs) = 1 Or Len(lhs) = 2 Then
+                mN2CCount = mN2CCount + 1: k = mN2CCount
+                mN2COut(k) = CleanOut(parts(0))
+                If UBound(parts) >= 1 Then mN2CAlt(k) = CleanOut(parts(1)) Else mN2CAlt(k) = mN2COut(k)
+                mN2CRule(k) = rule
+                mN2C(lhs) = k
+            End If
+        End If
+    Next v
+    mLatVowels = LowerX(NoSpaces(IniValue(t, "LatinVowels", "chars")))
+    If Len(mLatVowels) = 0 Then mLatVowels = "aeiou" & L_O_UML
+
     mCyrVowels = LowerX(NoSpaces(IniValue(t, "CyrillicVowels", "chars")))
     mUzCyrLetters = NoSpaces(IniValue(t, "UzbekCyrillicLetters", "chars"))
     mUzCyrLetters = LowerX(mUzCyrLetters) & UpperX(mUzCyrLetters)
@@ -360,6 +406,25 @@ Private Sub LoadExceptions(ByVal t As String)
             End If
         Next e
     Next v
+
+    ' [ToCyrillic]  word = slovo   /   prefix* = slovo
+    Dim p As Long, lhs As String
+    mTCN = 0
+    ReDim mTCKey(1 To 1): ReDim mTCVal(1 To 1): ReDim mTCPref(1 To 1)
+    For Each v In IniSectionLines(t, "ToCyrillic")
+        p = InStr(1, v, "=")
+        If p > 1 Then
+            lhs = Trim$(Unesc(Left$(v, p - 1)))
+            If Len(lhs) > 0 Then
+                mTCN = mTCN + 1
+                ReDim Preserve mTCKey(1 To mTCN): ReDim Preserve mTCVal(1 To mTCN): ReDim Preserve mTCPref(1 To mTCN)
+                mTCPref(mTCN) = (Right$(lhs, 1) = "*")
+                If mTCPref(mTCN) Then lhs = Left$(lhs, Len(lhs) - 1)
+                mTCKey(mTCN) = NormWord(lhs)
+                mTCVal(mTCN) = LowerX(Trim$(Unesc(Mid$(v, p + 1))))
+            End If
+        End If
+    Next v
 End Sub
 
 Private Sub LoadWordList(ByVal c As Collection, ByRef exact As Object, ByRef pref() As String, ByRef prefN As Long)
@@ -400,6 +465,7 @@ Public Function Engine_GetChanges(ByVal s As String, ByVal mode As Long, ByVal d
                 Case YA_DIR_OLD2NEW: ScanOld2New s, ch, n, mNormTutuq
                 Case YA_DIR_CYR2NEW: ScanCyr2New s, ch, n
                 Case YA_DIR_NEW2OLD: ScanNew2Old s, ch, n
+                Case YA_DIR_NEW2CYR: ScanNew2Cyr s, ch, n
             End Select
         Case YA_MODE_CHECK
             CheckScan s, ch, n
@@ -1073,6 +1139,232 @@ Private Sub WordN2O(ByRef s As String, ByVal ws As Long, ByVal we As Long, ByVal
             AddCh ch, n, ws + k - 1, c, out, "N2O:" & mN2O_Lc(idx), conf, applied, reason, ws, w, "", 0
         End If
     Next k
+    FillWordNew ch, first, n, w, ws
+End Sub
+
+'==============================================================================
+' NEW LATIN -> CYRILLIC
+'==============================================================================
+Private Sub ScanNew2Cyr(ByRef s As String, ByRef ch() As YAChange, ByRef n As Long)
+    Dim L As Long, i As Long, cs As Long, ce As Long, j As Long, ws As Long, chunk As String, pk As String
+    L = Len(s)
+    i = 1
+    Do While i <= L
+        If IsSpaceCode(CodeAt(s, i)) Then
+            i = i + 1
+        Else
+            cs = i
+            Do While i <= L
+                If IsSpaceCode(CodeAt(s, i)) Then Exit Do
+                i = i + 1
+            Loop
+            ce = i - 1
+            chunk = Mid$(s, cs, ce - cs + 1)
+            pk = ProtectKind(chunk)
+            If Len(pk) > 0 Then
+                If HasLatinLetter(chunk) Then AddCh ch, n, cs, chunk, chunk, "PROTECT", YA_CERTAIN, False, "SKIP:" & pk, cs, chunk, chunk, 0
+            Else
+                j = cs
+                Do While j <= ce
+                    If IsLetterCode(CodeAt(s, j)) Then
+                        ws = j
+                        Do While j <= ce
+                            If IsLetterCode(CodeAt(s, j)) Then
+                                j = j + 1
+                            ElseIf j < ce And IsAposChar(Mid$(s, j, 1)) Then
+                                If IsLetterCode(CodeAt(s, j + 1)) Then j = j + 1 Else Exit Do
+                            Else
+                                Exit Do
+                            End If
+                        Loop
+                        WordN2C s, ws, j - 1, cs, ce, ch, n
+                    Else
+                        j = j + 1
+                    End If
+                Loop
+            End If
+        End If
+    Loop
+End Sub
+
+Private Function HasLatinLetter(ByVal t As String) As Boolean
+    Dim i As Long
+    For i = 1 To Len(t)
+        If IsLatinCode(CodeAt(t, i)) Then HasLatinLetter = True: Exit Function
+    Next i
+End Function
+
+' Roman numeral written in capitals (I, IV, XXI, MCMXC ...)
+Private Function IsRoman(ByVal w As String) As Boolean
+    Dim i As Long, v As Long, cur As Long, nxt As Long, total As Long, canon As String, x As Long
+    Dim vals As Variant, syms As Variant
+    If Len(w) = 0 Or Len(w) > 15 Then Exit Function
+    For i = 1 To Len(w)
+        If InStr(1, "IVXLCDM", Mid$(w, i, 1), vbBinaryCompare) = 0 Then Exit Function
+    Next i
+    For i = 1 To Len(w)
+        cur = RomanDigit(Mid$(w, i, 1))
+        If i < Len(w) Then nxt = RomanDigit(Mid$(w, i + 1, 1)) Else nxt = 0
+        If cur < nxt Then total = total - cur Else total = total + cur
+    Next i
+    If total <= 0 Or total >= 4000 Then Exit Function
+    ' canonical form must give the same text (rejects words like "DIL", "VIL")
+    vals = Array(1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1)
+    syms = Array("M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I")
+    x = total
+    For i = 0 To 12
+        Do While x >= vals(i)
+            canon = canon & syms(i)
+            x = x - vals(i)
+        Loop
+    Next i
+    IsRoman = (canon = w)
+End Function
+
+Private Function RomanDigit(ByVal c As String) As Long
+    Select Case c
+        Case "I": RomanDigit = 1
+        Case "V": RomanDigit = 5
+        Case "X": RomanDigit = 10
+        Case "L": RomanDigit = 50
+        Case "C": RomanDigit = 100
+        Case "D": RomanDigit = 500
+        Case "M": RomanDigit = 1000
+    End Select
+End Function
+
+' Words that should stay Latin inside Cyrillic text (brands, English ...).
+' In NEW Latin, "sh" / "ch" never occur in Uzbek words (they are s, c), so they
+' also mark a foreign (or still old-alphabet) word.
+Private Function ForeignMarkerN2C(ByVal w As String) As String
+    Dim lw As String, i As Long, c As Long, m As Variant
+    lw = LowerX(w)
+    If InStr(1, lw, "q", vbBinaryCompare) > 0 Then Exit Function   ' q = Uzbek
+    If HasNewLetter(w) Then Exit Function                         ' o-umlaut, s-cedilla ... = Uzbek
+    ' letters that do not exist in the new Uzbek Latin alphabet
+    For i = 1 To Len(lw)
+        c = CodeAt(lw, i)
+        If c = 99 Or c = 119 Then ForeignMarkerN2C = ChrW(c): Exit Function          ' c, w
+        If IsLatinCode(c) And c > 127 Then ForeignMarkerN2C = Mid$(w, i, 1): Exit Function
+    Next i
+    ' digraphs that new Uzbek Latin never writes
+    For Each m In Array("sh", "th", "ph")
+        If InStr(1, lw, m, vbBinaryCompare) > 0 Then ForeignMarkerN2C = m: Exit Function
+    Next m
+    If mFCamel Then
+        For i = 2 To Len(w)
+            If IsLowerCode(CodeAt(w, i - 1)) And IsUpperCode(CodeAt(w, i)) Then ForeignMarkerN2C = "aA": Exit Function
+        Next i
+    End If
+End Function
+
+' [ToCyrillic] dictionary: returns the length of the matched beginning of the
+' (normalised) word, 0 if none. Exact entries win over the longest prefix.
+Private Function FindToCyr(ByVal nw As String, ByRef outCyr As String) As Long
+    Dim i As Long, best As Long
+    For i = 1 To mTCN
+        If Not mTCPref(i) And nw = mTCKey(i) Then
+            outCyr = mTCVal(i): FindToCyr = Len(nw): Exit Function
+        End If
+    Next i
+    For i = 1 To mTCN
+        If mTCPref(i) And Len(mTCKey(i)) > best And Len(mTCKey(i)) <= Len(nw) Then
+            If Left$(nw, Len(mTCKey(i))) = mTCKey(i) Then
+                best = Len(mTCKey(i)): outCyr = mTCVal(i)
+            End If
+        End If
+    Next i
+    FindToCyr = best
+End Function
+
+Private Function IsLatVowelAt(ByVal w As String, ByVal k As Long) As Boolean
+    If k < 1 Or k > Len(w) Then Exit Function
+    IsLatVowelAt = (InStr(1, mLatVowels, ChrW(LowerCode(CodeAt(w, k))), vbBinaryCompare) > 0)
+End Function
+
+' Case of the output follows the source letters.
+Private Function CyrCase(ByVal out As String, ByVal src As String, ByVal allUp As Boolean) As String
+    If allUp Then
+        CyrCase = UpperX(out)
+    ElseIf IsUpperCode(CodeAt(src, 1)) Then
+        CyrCase = TitleX(out)
+    Else
+        CyrCase = out
+    End If
+End Function
+
+Private Sub WordN2C(ByRef s As String, ByVal ws As Long, ByVal we As Long, ByVal cs As Long, ByVal ce As Long, _
+                    ByRef ch() As YAChange, ByRef n As Long)
+    Dim w As String, wl As Long, k As Long, nw As String, skipReason As String, foreign As String
+    Dim allUp As Boolean, first As Long, outCyr As String, plen As Long, idx As Long, ln As Long
+    Dim src As String, out As String, conf As Long, applied As Boolean, reason As String, useAlt As Boolean
+
+    w = Mid$(s, ws, we - ws + 1)
+    wl = Len(w)
+    If Not HasLatinLetter(w) Then Exit Sub
+    nw = NormWord(w)
+    If mSkipCodes Then
+        If IsCodeContext(s, ws, we, cs, ce) Then skipReason = "SKIP:CODE"
+        If IsRoman(w) Then skipReason = "SKIP:CODE"
+    End If
+    If Len(skipReason) = 0 Then
+        If InIgnore(nw) Then skipReason = "SKIP:IGNORE"
+    End If
+    If Len(skipReason) = 0 And mSkipForeign And Not InForce(nw) Then foreign = ForeignMarkerN2C(w)
+    allUp = IsAllCaps(w)
+    first = n + 1
+    conf = YA_CERTAIN: applied = True: reason = ""
+    If Len(skipReason) > 0 Then
+        applied = False: reason = skipReason
+    ElseIf Len(foreign) > 0 Then
+        conf = YA_AMBIGUOUS: applied = mAmbigConvert
+        If Not applied Then reason = "SKIP:FOREIGN"
+    End If
+
+    ' dictionary (whole word or beginning of the word)
+    k = 1
+    plen = FindToCyr(nw, outCyr)
+    If plen > 0 Then
+        src = Mid$(w, 1, plen)
+        AddCh ch, n, ws, src, CyrCase(outCyr, src, allUp), "DICT:N2C", conf, applied, reason, ws, w, "", 0
+        k = plen + 1
+    End If
+
+    Do While k <= wl
+        src = Mid$(w, k, 1)
+        If IsAposChar(src) Then
+            ' tutuq between two letters
+            If k > 1 And k < wl Then
+                AddCh ch, n, ws + k - 1, src, mN2CTutuq, "N2C:'", conf, applied, reason, ws, w, "", 0
+            End If
+            k = k + 1
+        ElseIf IsLatinCode(CodeAt(w, k)) Then
+            idx = 0: ln = 0
+            If k < wl Then
+                If mN2C.Exists(LowerX(Mid$(w, k, 2))) Then idx = mN2C(LowerX(Mid$(w, k, 2))): ln = 2
+            End If
+            If idx = 0 Then
+                If mN2C.Exists(LowerX(src)) Then idx = mN2C(LowerX(src)): ln = 1
+            End If
+            If idx > 0 Then
+                src = Mid$(w, k, ln)
+                useAlt = False
+                Select Case mN2CRule(idx)
+                    Case "E"     ' word start or after a vowel
+                        useAlt = (k = 1) Or IsLatVowelAt(w, k - 1)
+                    Case "YE"    ' after a consonant (not after a vowel / tutuq / at start)
+                        If k > 1 Then useAlt = IsLatinCode(CodeAt(w, k - 1)) And Not IsLatVowelAt(w, k - 1)
+                End Select
+                If useAlt Then out = mN2CAlt(idx) Else out = mN2COut(idx)
+                AddCh ch, n, ws + k - 1, src, CyrCase(out, src, allUp), "N2C:" & LowerX(src), conf, applied, reason, ws, w, "", 0
+                k = k + ln
+            Else
+                k = k + 1                       ' letter without a rule (w ...): left as it is
+            End If
+        Else
+            k = k + 1                           ' Cyrillic or other letters
+        End If
+    Loop
     FillWordNew ch, first, n, w, ws
 End Sub
 

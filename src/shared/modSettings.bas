@@ -301,11 +301,26 @@ Private Function UserFileOrDefault(ByVal p As String, ByVal def As String) As St
     EnsureAppData
     On Error GoTo UseDef
     If FileExists(p) Then
-        UserFileOrDefault = ReadUtf8(p)
+        UserFileOrDefault = WithMissingSections(ReadUtf8(p), def)
         Exit Function
     End If
 UseDef:
     UserFileOrDefault = def
+End Function
+
+' Files created by an older version lack sections added later: those come
+' from the built-in defaults (the user's own sections always win).
+Private Function WithMissingSections(ByVal userT As String, ByVal defT As String) As String
+    Dim lines() As String, i As Long, ln As String, addT As String, inMissing As Boolean
+    lines = Split(NormEol(defT), vbCrLf)
+    For i = LBound(lines) To UBound(lines)
+        ln = Trim$(lines(i))
+        If Left$(ln, 1) = "[" And Right$(ln, 1) = "]" Then
+            inMissing = (InStr(1, userT, ln, vbTextCompare) = 0)
+        End If
+        If inMissing Then addT = addT & lines(i) & vbCrLf
+    Next i
+    If Len(addT) > 0 Then WithMissingSections = NormEol(userT) & vbCrLf & addT Else WithMissingSections = userT
 End Function
 
 ' Adds a word to a section of exceptions.txt ([Ignore], [NoMerge], [ForceConvert]).
@@ -388,12 +403,12 @@ End Function
 Public Function CurrentDirection() As Long
     Dim d As Long
     d = CfgLong("General", "Direction", 1)
-    If d < 1 Or d > 3 Then d = 1
+    If d < 1 Or d > YA_DIR_MAX Then d = 1
     CurrentDirection = d
 End Function
 
 Public Sub SetCurrentDirection(ByVal d As Long)
-    If d < 1 Or d > 3 Then d = 1
+    If d < 1 Or d > YA_DIR_MAX Then d = 1
     CfgSet "General", "Direction", CStr(d)
     On Error Resume Next
     Settings_Save

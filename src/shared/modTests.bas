@@ -7,7 +7,7 @@ Attribute VB_Name = "modTests"
 '   input<TAB>expected   one case per line; \uXXXX escapes allowed
 '   # comment
 '
-' Sections: old2new, cyr2new, new2old, normalize-old, normalize-new,
+' Sections: old2new, cyr2new, new2old, new2cyr, normalize-old, normalize-new,
 '           check   (expected = comma list of finding kinds: OLD,AMBIG,
 '                    HOMOGLYPH,LOOKALIKE,APOS or "-" for none),
 '           fixlook (expected = text after "Fix look-alikes"),
@@ -104,6 +104,7 @@ Private Function RunCase(ByVal sect As String, ByVal inp As String) As String
         Case "old2new": RunCase = ConvertText(inp, YA_DIR_OLD2NEW)
         Case "cyr2new": RunCase = ConvertText(inp, YA_DIR_CYR2NEW)
         Case "new2old": RunCase = ConvertText(inp, YA_DIR_NEW2OLD)
+        Case "new2cyr": RunCase = ConvertText(inp, YA_DIR_NEW2CYR)
         Case "normalize-old"
             n = Engine_GetChanges(inp, YA_MODE_NORMALIZE, YA_DIR_OLD2NEW, ch)
             RunCase = ApplyChanges(inp, ch, n)

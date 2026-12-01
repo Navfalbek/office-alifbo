@@ -113,7 +113,7 @@ shahar@stat.uz	shahar@stat.uz
 Murojaat: choy@shahar.uz manziliga	Murojaat: choy@shahar.uz manziliga
 C:\Users\shahar\doc.docx	C:\Users\shahar\doc.docx
 \\server\shared\choy	\\server\shared\choy
-#Toshkent	#Toshkent
+teg #Toshkent	teg #Toshkent
 @shahar_choy	@shahar_choy
 Yozing @choyxona ga	Yozing @choyxona ga
 choy_hisobot.xlsx	choy_hisobot.xlsx
@@ -234,7 +234,7 @@ SH102	Ş102
 Жами	Jami
 Microsoft Excel дастури	Microsoft Excel dasturi
 сайт: www.stat.uz	sayt: www.stat.uz
-#Тошкент	#Тошкент
+тег #Тошкент	teg #Тошкент
 ШХ-102	ШХ-102
 To\u0448\u043A\u0435\u043D\u0442	Toşkent
 # --- Russian text must not be transliterated (default: skip)
@@ -334,3 +334,82 @@ Toshkent	0
 Ва шунинг учун	0
 и в на	1
 Наименование показателя	1
+
+[new2cyr]
+# --- letters, case, new letters
+Toşkent	Тошкент
+TOŞKENT	ТОШКЕНТ
+Özbekiston	Ўзбекистон
+ÖZBEKISTON	ЎЗБЕКИСТОН
+Ğalaba	Ғалаба
+qişloq	қишлоқ
+Çorak	Чорак
+1-çorak	1-чорак
+2024-yil	2024-йил
+AQŞ	АҚШ
+hisobot	ҳисобот
+Viloyat	Вилоят
+Navoiy	Навоий
+ming	минг
+Toşkent şahri, Çilonzor tumani	Тошкент шаҳри, Чилонзор тумани
+Özbekiston Respublikasi Davlat statistika qömitasi	Ўзбекистон Республикаси Давлат статистика қўмитаси
+# --- yo / yu / ya / ye
+Yaxşi	Яхши
+YAXŞI	ЯХШИ
+yangi	янги
+yoz	ёз
+Yoz	Ёз
+Yunus	Юнус
+Mirziyoyev	Мирзиёев
+dunyo	дунё
+Ilyos	Илёс
+Kelyapti	Келяпти
+Yer	Ер
+YER	ЕР
+poyezd	поезд
+Yevropa	Европа
+# --- e at word start / after a vowel = э
+ekin	экин
+Eşik	Эшик
+energiya	энергия
+aeroport	аэропорт
+teatr	театр
+okean	океан
+# --- tutuq = ъ
+maʼlumot	маълумот
+ta'lim	таълим
+Qurʼon	Қуръон
+eʼlon	эълон
+Isʼhoq	Исъҳоқ
+# --- dictionary [ToCyrillic]
+obyekt	объект
+obyektlar	объектлар
+kompyuter	компьютер
+sentner	центнер
+Sentral	Централ
+protsentda	процентда
+oktyabr	октябрь
+Oktyabr	Октябрь
+oktyabrda	октябрда
+batalyon	батальон
+# --- stays Latin
+XXI asr	XXI аср
+II çorak	II чорак
+www.stat.uz	www.stat.uz
+shahar@stat.uz	shahar@stat.uz
+teg #Toşkent	тег #Toşkent
+SH-102	SH-102
+Microsoft Excel	Microsoft Excel
+Chicago	Chicago
+ChatGPT	ChatGPT
+shahar	shahar
+USD	USD
+"Toşkent"	"Тошкент"
+(Ğalaba)	(Ғалаба)
+Toшkent	Тошкент
+
+[new2cyr Convert.SkipForeign=0]
+Chicago	Цҳицаго
+
+[new2cyr Convert.SkipCodes=0]
+XXI	ХХИ

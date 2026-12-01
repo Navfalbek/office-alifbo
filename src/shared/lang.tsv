@@ -261,3 +261,6 @@ rule_SKIP_THREADED	Threaded comments (not changed)	Цепочки примеча
 rule_SKIP_LINKED	Linked to a cell (not changed)	Связано с ячейкой (не изменено)	Katakka boğlangan (özgartirilmadi)
 rule_SKIP_VALIDATION	Mixed validation (not changed)	Смешанная проверка данных (не изменена)	Aralaş tekşiruv (özgartirilmadi)
 rule_SKIP_REVISION	Inside a tracked change - accept or reject it first	Внутри исправления — сначала примите или отклоните	Tuzatiş içida — avval qabul qiling yoki rad eting
+dir4	New Latin → Cyrillic	Новая латиница → Кириллица	Yangi → Kirill
+rule_N2C	New {0} → Cyrillic	Новая {0} → кириллица	Yangi {0} → kirill
+rule_DICT_N2C	Dictionary word (exceptions.txt)	Слово из словаря (exceptions.txt)	Luğat sözi (exceptions.txt)

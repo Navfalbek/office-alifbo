@@ -122,6 +122,37 @@ try {
     $chk = $w.Run('modWordMain.YA_API_CheckFile', [ref]$a1)
     Write-Host "Word check: $chk"
     foreach ($kind in 'CHK:OLD', 'CHK:HOMOGLYPH', 'CHK:LOOKALIKE', 'CHK:AMBIG', 'CHK:APOS') { Check "Word check finds $kind" (Has $chk $kind) }
+
+    # ---- second stage: new Latin -> Cyrillic (direction 4) on the converted document
+    $kDoc = Join-Path $outDir 'sample_kirill.docx'
+    if (Test-Path $kDoc) { Remove-Item $kDoc -Force }
+    $a1 = [string]$outDoc; $a2 = [string]$kDoc; $a3 = 4
+    $res = $w.Run('modWordMain.YA_API_BatchConvertFile', [ref]$a1, [ref]$a2, [ref]$a3)
+    Write-Host "Word to Cyrillic: $res"
+    Check 'Word N2C: conversion result OK' ($res -like 'OK|*') $res
+    $d1 = $w.Documents.Open($outDoc, $false, $true)
+    $d2 = $w.Documents.Open($kDoc, $false, $true)
+    $f1 = WordFacts $d1; $f2 = WordFacts $d2
+    foreach ($k in $f1.Keys) { Check "Word N2C structure: $k" ($f1[$k] -eq $f2[$k]) "before=$($f1[$k]) after=$($f2[$k])" }
+    $t2 = AllText $d2
+    $expectK = @(
+        '\u040E\u0437\u0431\u0435\u043A\u0438\u0441\u0442\u043E\u043D \u0420\u0435\u0441\u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0441\u0438 \u0414\u0430\u0432\u043B\u0430\u0442 \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430 \u049B\u045E\u043C\u0438\u0442\u0430\u0441\u0438',
+        '\u0422\u043E\u0448\u043A\u0435\u043D\u0442 \u0448\u0430\u04B3\u0440\u0438',
+        '\u040E\u0437\u0431\u0435\u043A\u0438\u0441\u0442\u043E\u043D \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430\u0441\u0438, \u0422\u043E\u0448\u043A\u0435\u043D\u0442',
+        '\u0427\u0438\u0440\u0447\u0438\u049B',
+        '\u041C\u0430\u0442\u043D \u043C\u0430\u0439\u0434\u043E\u043D\u0438\u0434\u0430\u0433\u0438 \u0441\u045E\u0437',
+        '\u0427\u043E\u0439 \u04B3\u0438\u0441\u043E\u0431\u043E\u0442\u0438 (\u0441\u0430\u0440\u043B\u0430\u0432\u04B3\u0430)'
+    )
+    foreach ($e in $expectK) { $s = U $e; Check "Word N2C text: $e" (Has $t2 $s) }
+    foreach ($e in @('Fish and chips shop', 'Chicago, ChatGPT, SH-102, shahar@stat.uz, www.choy.uz')) { Check "Word N2C stays Latin: $e" (Has $t2 $e) }
+    Check 'Word N2C: hyperlink address unchanged' ($d2.Hyperlinks.Item(1).Address -eq 'http://www.shahar.uz/choy') $d2.Hyperlinks.Item(1).Address
+    $rng = $d2.Content
+    if ($rng.Find.Execute((U '\u0422\u043E\u0448\u043A\u0435\u043D\u0442 \u0448\u0430\u04B3\u0440\u0438'))) {
+        $st = $rng.Start
+        Check 'Word N2C format: first letter italic' ($d2.Range($st, $st + 1).Font.Italic -eq -1)
+        Check 'Word N2C format: sh-letter bold' ($d2.Range($st + 2, $st + 3).Font.Bold -eq -1)
+    } else { Check 'Word N2C format: word found' $false }
+    $d1.Close([ref]0); $d2.Close([ref]0)
 } finally { $w.Quit([ref]0) }
 
 }
@@ -189,6 +220,34 @@ try {
     $p0 = (@($b0.Worksheets.Item(4).UsedRange.Value2) -join '|'); $p1 = (@($b1.Worksheets.Item(4).UsedRange.Value2) -join '|')
     Check 'Excel pivot cells unchanged' ($p0 -ceq $p1)
     $b0.Close($false); $b1.Close($false)
+
+    # ---- second stage: new Latin -> Cyrillic (direction 4) on the converted workbook
+    $kX = Join-Path $outDir 'sample_kirill.xlsx'
+    if (Test-Path $kX) { Remove-Item $kX -Force }
+    $res = Invoke-Com $x 'Run' @("'YangiAlifbo.xlam'!modExcelMain.YA_API_BatchConvertFile", [string]$outX, [string]$kX, 4)
+    Write-Host "Excel to Cyrillic: $res"
+    Check 'Excel N2C: conversion result OK' ($res -like 'OK|*') $res
+    $c1 = $x.Workbooks.Open($outX, 0, $true)
+    $c2 = $x.Workbooks.Open($kX, 0, $true)
+    foreach ($i in 1..$c1.Worksheets.Count) {
+        $s1 = $c1.Worksheets.Item($i); $s2 = $c2.Worksheets.Item($i)
+        $fa = @(); $fb = @()
+        foreach ($c in $s1.UsedRange.Cells) { if ($c.HasFormula) { $fa += $c.Address() + '=' + $c.Formula } }
+        foreach ($c in $s2.UsedRange.Cells) { if ($c.HasFormula) { $fb += $c.Address() + '=' + $c.Formula } }
+        Check "Excel N2C $($s1.Name): formulas byte-for-byte" (($fa -join "`n") -ceq ($fb -join "`n"))
+        Check "Excel N2C $($s1.Name): used range" ($s1.UsedRange.Address() -eq $s2.UsedRange.Address())
+    }
+    $ws = $c2.Worksheets.Item(1)
+    Check 'Excel N2C A1' ($ws.Range('A1').Value2 -ceq (U '\u0422\u043E\u0448\u043A\u0435\u043D\u0442 \u0448\u0430\u04B3\u0440\u0438')) $ws.Range('A1').Value2
+    Check 'Excel N2C A2 rich text' ($ws.Range('A2').Value2 -ceq (U '\u049A\u045E\u049B\u043E\u043D \u0447\u043E\u0439\u0445\u043E\u043D\u0430\u0441\u0438')) $ws.Range('A2').Value2
+    Check 'Excel N2C A2 first word still bold' ($ws.Range('A2').Characters(1, 5).Font.Bold -eq $true)
+    Check 'Excel N2C A10 foreign stays Latin' ($ws.Range('A10').Value2 -ceq 'Chicago')
+    Check 'Excel N2C A11 code stays Latin' ($ws.Range('A11').Value2 -ceq 'SH-102')
+    Check 'Excel N2C chart title' ($ws.ChartObjects(1).Chart.ChartTitle.Text -ceq (U '\u0427\u043E\u0439 \u0438\u0448\u043B\u0430\u0431 \u0447\u0438\u049B\u0430\u0440\u0438\u0448')) $ws.ChartObjects(1).Chart.ChartTitle.Text
+    Check 'Excel N2C header codes kept' ($ws.PageSetup.CenterHeader -ceq (U '&"Arial,Bold"\u0427\u043E\u0439 \u04B3\u0438\u0441\u043E\u0431\u043E\u0442\u0438 &P')) $ws.PageSetup.CenterHeader
+    $wj = $c2.Worksheets.Item(3)
+    Check 'Excel N2C table body' (($wj.Range('A2').Value2 -ceq (U '\u0422\u043E\u0448\u043A\u0435\u043D\u0442')) -and ($wj.Range('A3').Value2 -ceq (U '\u0427\u0438\u0440\u0447\u0438\u049B')))
+    $c1.Close($false); $c2.Close($false)
 } finally { $x.Quit() }
 # the saved file must keep a comma-separated list (one item per entry)
 Add-Type -AssemblyName System.IO.Compression.FileSystem

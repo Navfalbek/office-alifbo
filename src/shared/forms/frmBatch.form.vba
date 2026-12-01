@@ -76,7 +76,7 @@ Private Sub UserForm_Initialize()
     AddC "Forms.Label.1", "lblDir", 270, 52, 240, 14, L("set_direction")
     Set cboDir = AddC("Forms.ComboBox.1", "cboDir", 270, 68, 240, 20)
     cboDir.Style = 2
-    cboDir.AddItem DirName(1): cboDir.AddItem DirName(2): cboDir.AddItem DirName(3)
+    cboDir.AddItem DirName(1): cboDir.AddItem DirName(2): cboDir.AddItem DirName(3): cboDir.AddItem DirName(4)
     cboDir.ListIndex = CurrentDirection() - 1
 
     Set optSuffix = AddC("Forms.OptionButton.1", "optSuffix", 6, 118, 150, 18, L("batch_opt_suffix"))

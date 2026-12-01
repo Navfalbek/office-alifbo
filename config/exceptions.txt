@@ -83,8 +83,62 @@ O'Connor
 O'Hara
 D'Artagnan
 
+; abbreviations that stay Latin in Cyrillic text (not Uzbek words like it, ip)
+USD
+EUR
+CNY
+GBP
+ISO
+PDF
+URL
+GPS
+SMS
+GDP
+
 [ForceConvert]
 ; Uzbek words that look foreign to the heuristic but MUST be converted.
 shou
 shoular
 shoubiznes
+
+[ToCyrillic]
+; New Latin -> Cyrillic dictionary for words the letter rules cannot know
+; (ц, ь, ъ in Russian loanwords, month names). Lower case; the case of the
+; text is kept. word = слово (whole word) or word* = слово (beginning of a
+; word, the rest is converted letter by letter: protsentda -> процентда).
+sex* = цех
+sentr* = центр
+sentner* = центнер
+sement* = цемент
+protsent* = процент
+stansiya* = станция
+funksiya* = функция
+aksiya* = акция
+seksiya* = секция
+direksiya* = дирекция
+inspeksiya* = инспекция
+reaksiya* = реакция
+lisenziya* = лицензия
+militsiya* = милиция
+politsiya* = полиция
+konsert* = концерт
+statsionar* = стационар
+kompyuter* = компьютер
+obyekt* = объект
+subyekt* = субъект
+obyom* = объём
+pyesa* = пьеса
+batalyon* = батальон
+pavilyon* = павильон
+medalyon* = медальон
+kompanyon* = компаньон
+bulyon* = бульон
+yanvar = январь
+fevral = февраль
+aprel = апрель
+iyun = июнь
+iyul = июль
+sentyabr = сентябрь
+oktyabr = октябрь
+noyabr = ноябрь
+dekabr = декабрь

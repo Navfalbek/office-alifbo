@@ -18,7 +18,7 @@ Public Function EmbeddedSettings() As String
     s = s & "[General]" & vbLf
     s = s & "; uz = Uzbek (new Latin), ru = Russian, en = English" & vbLf
     s = s & "UILanguage=uz" & vbLf
-    s = s & "; 1 = old Latin -> new, 2 = Cyrillic -> new, 3 = new -> old Latin" & vbLf
+    s = s & "; 1 = old Latin -> new, 2 = Cyrillic -> new, 3 = new -> old Latin, 4 = new Latin -> Cyrillic" & vbLf
     s = s & "Direction=1" & vbLf
     s = s & "; write diagnostics to %APPDATA%\YangiAlifbo\debug.log" & vbLf
     s = s & "DebugLog=0" & vbLf
@@ -190,6 +190,53 @@ Public Function EmbeddedMapping() As String
     s = s & "\u049B = q" & vbLf
     s = s & "\u0493 = \u011F" & vbLf
     s = s & "\u04B3 = h" & vbLf
+    s = s & "" & vbLf
+    s = s & "[NewToCyrillic]" & vbLf
+    s = s & "; new Latin (lower case, 1 or 2 letters) = Cyrillic (lower) [| alternative] [@rule]" & vbLf
+    s = s & "; Longest match wins (yo, yu, ya, ye before y). Title / ALL-CAPS automatic." & vbLf
+    s = s & ";   @E    use the alternative at word start or after a vowel   (e -> \u044D)" & vbLf
+    s = s & ";   @YE   use the alternative after a consonant                  (ye -> \u044A\u0435)" & vbLf
+    s = s & "; ' (any character from [Apostrophes] between two letters) is the tutuq sign." & vbLf
+    s = s & "; Words the rules cannot know (\u0446, \u044C, \u044A in Russian loanwords) go into" & vbLf
+    s = s & "; exceptions.txt, section [ToCyrillic]." & vbLf
+    s = s & "a = \u0430" & vbLf
+    s = s & "b = \u0431" & vbLf
+    s = s & "d = \u0434" & vbLf
+    s = s & "e = \u0435 | \u044D @E" & vbLf
+    s = s & "f = \u0444" & vbLf
+    s = s & "g = \u0433" & vbLf
+    s = s & "h = \u04B3" & vbLf
+    s = s & "i = \u0438" & vbLf
+    s = s & "j = \u0436" & vbLf
+    s = s & "k = \u043A" & vbLf
+    s = s & "l = \u043B" & vbLf
+    s = s & "m = \u043C" & vbLf
+    s = s & "n = \u043D" & vbLf
+    s = s & "o = \u043E" & vbLf
+    s = s & "p = \u043F" & vbLf
+    s = s & "q = \u049B" & vbLf
+    s = s & "r = \u0440" & vbLf
+    s = s & "s = \u0441" & vbLf
+    s = s & "t = \u0442" & vbLf
+    s = s & "u = \u0443" & vbLf
+    s = s & "v = \u0432" & vbLf
+    s = s & "x = \u0445" & vbLf
+    s = s & "y = \u0439" & vbLf
+    s = s & "z = \u0437" & vbLf
+    s = s & "c = \u0446" & vbLf
+    s = s & "\u00F6 = \u045E" & vbLf
+    s = s & "\u011F = \u0493" & vbLf
+    s = s & "\u015F = \u0448" & vbLf
+    s = s & "\u00E7 = \u0447" & vbLf
+    s = s & "yo = \u0451" & vbLf
+    s = s & "yu = \u044E" & vbLf
+    s = s & "ya = \u044F" & vbLf
+    s = s & "ye = \u0435 | \u044A\u0435 @YE" & vbLf
+    s = s & "' = \u044A" & vbLf
+    s = s & "" & vbLf
+    s = s & "[LatinVowels]" & vbLf
+    s = s & "; vowels of the new Latin alphabet (for the @E / @YE rules)" & vbLf
+    s = s & "chars = a e i o u \u00F6" & vbLf
     s = s & "" & vbLf
     s = s & "[CyrillicVowels]" & vbLf
     s = s & "chars = \u0430 \u0435 \u0451 \u0438 \u043E \u0443 \u044D \u044E \u044F \u045E \u044B" & vbLf
@@ -377,11 +424,65 @@ Public Function EmbeddedExceptions() As String
     s = s & "O'Hara" & vbLf
     s = s & "D'Artagnan" & vbLf
     s = s & "" & vbLf
+    s = s & "; abbreviations that stay Latin in Cyrillic text (not Uzbek words like it, ip)" & vbLf
+    s = s & "USD" & vbLf
+    s = s & "EUR" & vbLf
+    s = s & "CNY" & vbLf
+    s = s & "GBP" & vbLf
+    s = s & "ISO" & vbLf
+    s = s & "PDF" & vbLf
+    s = s & "URL" & vbLf
+    s = s & "GPS" & vbLf
+    s = s & "SMS" & vbLf
+    s = s & "GDP" & vbLf
+    s = s & "" & vbLf
     s = s & "[ForceConvert]" & vbLf
     s = s & "; Uzbek words that look foreign to the heuristic but MUST be converted." & vbLf
     s = s & "shou" & vbLf
     s = s & "shoular" & vbLf
     s = s & "shoubiznes" & vbLf
+    s = s & "" & vbLf
+    s = s & "[ToCyrillic]" & vbLf
+    s = s & "; New Latin -> Cyrillic dictionary for words the letter rules cannot know" & vbLf
+    s = s & "; (\u0446, \u044C, \u044A in Russian loanwords, month names). Lower case; the case of the" & vbLf
+    s = s & "; text is kept. word = \u0441\u043B\u043E\u0432\u043E (whole word) or word* = \u0441\u043B\u043E\u0432\u043E (beginning of a" & vbLf
+    s = s & "; word, the rest is converted letter by letter: protsentda -> \u043F\u0440\u043E\u0446\u0435\u043D\u0442\u0434\u0430)." & vbLf
+    s = s & "sex* = \u0446\u0435\u0445" & vbLf
+    s = s & "sentr* = \u0446\u0435\u043D\u0442\u0440" & vbLf
+    s = s & "sentner* = \u0446\u0435\u043D\u0442\u043D\u0435\u0440" & vbLf
+    s = s & "sement* = \u0446\u0435\u043C\u0435\u043D\u0442" & vbLf
+    s = s & "protsent* = \u043F\u0440\u043E\u0446\u0435\u043D\u0442" & vbLf
+    s = s & "stansiya* = \u0441\u0442\u0430\u043D\u0446\u0438\u044F" & vbLf
+    s = s & "funksiya* = \u0444\u0443\u043D\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "aksiya* = \u0430\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "seksiya* = \u0441\u0435\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "direksiya* = \u0434\u0438\u0440\u0435\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "inspeksiya* = \u0438\u043D\u0441\u043F\u0435\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "reaksiya* = \u0440\u0435\u0430\u043A\u0446\u0438\u044F" & vbLf
+    s = s & "lisenziya* = \u043B\u0438\u0446\u0435\u043D\u0437\u0438\u044F" & vbLf
+    s = s & "militsiya* = \u043C\u0438\u043B\u0438\u0446\u0438\u044F" & vbLf
+    s = s & "politsiya* = \u043F\u043E\u043B\u0438\u0446\u0438\u044F" & vbLf
+    s = s & "konsert* = \u043A\u043E\u043D\u0446\u0435\u0440\u0442" & vbLf
+    s = s & "statsionar* = \u0441\u0442\u0430\u0446\u0438\u043E\u043D\u0430\u0440" & vbLf
+    s = s & "kompyuter* = \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440" & vbLf
+    s = s & "obyekt* = \u043E\u0431\u044A\u0435\u043A\u0442" & vbLf
+    s = s & "subyekt* = \u0441\u0443\u0431\u044A\u0435\u043A\u0442" & vbLf
+    s = s & "obyom* = \u043E\u0431\u044A\u0451\u043C" & vbLf
+    s = s & "pyesa* = \u043F\u044C\u0435\u0441\u0430" & vbLf
+    s = s & "batalyon* = \u0431\u0430\u0442\u0430\u043B\u044C\u043E\u043D" & vbLf
+    s = s & "pavilyon* = \u043F\u0430\u0432\u0438\u043B\u044C\u043E\u043D" & vbLf
+    s = s & "medalyon* = \u043C\u0435\u0434\u0430\u043B\u044C\u043E\u043D" & vbLf
+    s = s & "kompanyon* = \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D" & vbLf
+    s = s & "bulyon* = \u0431\u0443\u043B\u044C\u043E\u043D" & vbLf
+    s = s & "yanvar = \u044F\u043D\u0432\u0430\u0440\u044C" & vbLf
+    s = s & "fevral = \u0444\u0435\u0432\u0440\u0430\u043B\u044C" & vbLf
+    s = s & "aprel = \u0430\u043F\u0440\u0435\u043B\u044C" & vbLf
+    s = s & "iyun = \u0438\u044E\u043D\u044C" & vbLf
+    s = s & "iyul = \u0438\u044E\u043B\u044C" & vbLf
+    s = s & "sentyabr = \u0441\u0435\u043D\u0442\u044F\u0431\u0440\u044C" & vbLf
+    s = s & "oktyabr = \u043E\u043A\u0442\u044F\u0431\u0440\u044C" & vbLf
+    s = s & "noyabr = \u043D\u043E\u044F\u0431\u0440\u044C" & vbLf
+    s = s & "dekabr = \u0434\u0435\u043A\u0430\u0431\u0440\u044C" & vbLf
     EmbeddedExceptions = Unesc(s)
 End Function
 
@@ -1589,6 +1690,18 @@ Private Sub LangData_14(ByVal d As Object)
     t = t & "\u0438\u0442\u0435 \u0438\u043B\u0438 \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u0442\u0435"
     t = t & vbTab & "Tuzati\u015F i\u00E7ida \u2014 avval qabul qiling yoki rad eting"
     d("rule_SKIP_REVISION") = t
+    t = "New Latin \u2192 Cyrillic"
+    t = t & vbTab & "\u041D\u043E\u0432\u0430\u044F \u043B\u0430\u0442\u0438\u043D\u0438\u0446\u0430 \u2192 \u041A\u0438\u0440\u0438\u043B\u043B\u0438\u0446\u0430"
+    t = t & vbTab & "Yangi \u2192 Kirill"
+    d("dir4") = t
+    t = "New {0} \u2192 Cyrillic"
+    t = t & vbTab & "\u041D\u043E\u0432\u0430\u044F {0} \u2192 \u043A\u0438\u0440\u0438\u043B\u043B\u0438\u0446\u0430"
+    t = t & vbTab & "Yangi {0} \u2192 kirill"
+    d("rule_N2C") = t
+    t = "Dictionary word (exceptions.txt)"
+    t = t & vbTab & "\u0421\u043B\u043E\u0432\u043E \u0438\u0437 \u0441\u043B\u043E\u0432\u0430\u0440\u044F (exceptions.txt)"
+    t = t & vbTab & "Lu\u011Fat s\u00F6zi (exceptions.txt)"
+    d("rule_DICT_N2C") = t
 End Sub
 
 Public Sub LangData_Fill(ByVal d As Object)

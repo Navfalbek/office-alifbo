@@ -102,7 +102,7 @@ Private Sub UserForm_Initialize()
         Array(L("lang_name_uz"), L("lang_name_ru"), L("lang_name_en")), IndexOf(Array("uz", "ru", "en"), Lang_Code()))
     y = y + 24
     AddLabel pg.Controls, "lblDir", 10, y, 150, L("set_direction")
-    Set cboDir = AddCombo(pg.Controls, "cboDir", 170, y, 270, Array(DirName(1), DirName(2), DirName(3)), CurrentDirection() - 1)
+    Set cboDir = AddCombo(pg.Controls, "cboDir", 170, y, 270, Array(DirName(1), DirName(2), DirName(3), DirName(4)), CurrentDirection() - 1)
     y = y + 24
     AddLabel pg.Controls, "lblAmbig", 10, y, 150, L("set_ambig")
     Set cboAmbig = AddCombo(pg.Controls, "cboAmbig", 170, y, 270, Array(L("opt_skip"), L("opt_convert")), _
