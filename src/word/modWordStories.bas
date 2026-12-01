@@ -41,6 +41,19 @@ Private Const WD_REV_DELETE As Long = 2
 Private Const WD_REV_MOVEDFROM As Long = 14
 Private Const WD_REV_MOVEDTO As Long = 15
 
+' end-of-cell mark offsets per segment (Variant: Empty or Long array) and the
+' total text length while the segments are built
+Private mSegC7() As Variant
+Private mTextLen As Long
+
+' review items of the current range, waiting for FinalizeReview
+Private mPendRev As Collection
+
+' paragraph-break index of the current text (see BuildParaIndex)
+Private mBrk() As Long
+Private mBrkN As Long
+Private mBrkLen As Long
+
 ' tracked insertions of the range being processed
 Private mInsA() As Long
 Private mInsB() As Long
@@ -206,11 +219,16 @@ End Sub
 Public Sub WS_ProcessRange(ByVal rng As Range, ByVal where As String)
     Dim segA() As Long, segB() As Long, segT() As String, segTS() As Long, nSeg As Long
     Dim fullText As String, ch() As YAChange, n As Long, lenBefore As Long, delta As Long
+    Dim t0 As Single, t1 As Single, t2 As Single, t3 As Single
 
     If rng.End <= rng.Start Then Exit Sub
+    t0 = Timer
     BuildSegments rng, segA, segB, segT, segTS, nSeg, fullText, where
     If Len(fullText) = 0 Then Exit Sub
+    BuildParaIndex fullText
+    t1 = Timer
     n = Engine_GetChanges(fullText, mMode, mDir, ch)
+    t2 = Timer
     If n = 0 Then Exit Sub
 
     If mMode = YA_MODE_CHECK Then
@@ -225,13 +243,22 @@ Public Sub WS_ProcessRange(ByVal rng As Range, ByVal where As String)
     If mMode = YA_MODE_CONVERT Or mMode = YA_MODE_REVIEWSCAN Then
         CollectReview rng, ch, n, segA, segB, segT, segTS, nSeg, where, fullText
     End If
+    t3 = Timer
     If mMode = YA_MODE_CONVERT Or mMode = YA_MODE_NORMALIZE Or mMode = YA_MODE_FIXLOOK Then
         lenBefore = rng.End - rng.Start
-        delta = ApplyAll(rng, ch, n, segA, segB, segT, segTS, nSeg)
+        delta = ApplyAll(rng, ch, n, segA, segB, segT, segTS, nSeg, fullText)
         ' the range object follows the edits: its length must change by exactly delta
         If Not mTracking Then
             If rng.End - rng.Start <> lenBefore + delta Then gWLenErrors = gWLenErrors + 1
         End If
+    End If
+    If mMode = YA_MODE_CONVERT Or mMode = YA_MODE_REVIEWSCAN Then
+        FinalizeReview rng, ch, n, segA, segT, segTS, nSeg
+    End If
+    If Len(fullText) > 20000 Then
+        Dbg where & ": chars=" & Len(fullText) & " segments=" & nSeg & " changes=" & n & _
+            " | segments " & Format$(t1 - t0, "0.00") & "s engine " & Format$(t2 - t1, "0.00") & _
+            "s filter/report " & Format$(t3 - t2, "0.00") & "s apply " & Format$(Timer - t3, "0.00") & "s"
     End If
 End Sub
 
@@ -337,20 +364,12 @@ Private Sub BuildSegments(ByVal rng As Range, ByRef segA() As Long, ByRef segB()
 
     rs = rng.Start: re = rng.End
     CollectExclusions rng, ivA, ivB, nIv
-    ' sort intervals by start (few of them)
-    For i = 2 To nIv
-        ta = ivA(i): tb = ivB(i)
-        j = i - 1
-        Do While j >= 1
-            If ivA(j) <= ta Then Exit Do
-            ivA(j + 1) = ivA(j): ivB(j + 1) = ivB(j)
-            j = j - 1
-        Loop
-        ivA(j + 1) = ta: ivB(j + 1) = tb
-    Next i
+    If nIv > 1 Then SortIv ivA, ivB, 1, nIv
 
     nSeg = 0
     ReDim segA(1 To nIv + 8): ReDim segB(1 To nIv + 8): ReDim segT(1 To nIv + 8): ReDim segTS(1 To nIv + 8)
+    ReDim mSegC7(1 To nIv + 8)
+    mTextLen = 0
     fullText = ""
     cur = rs
     Set r = rng.Duplicate
@@ -374,6 +393,31 @@ Private Sub BuildSegments(ByVal rng As Range, ByRef segA() As Long, ByRef segB()
             If ivB(i) > cur Then cur = ivB(i)
         End If
     Next i
+    ' one Join instead of growing the string segment by segment
+    If nSeg > 0 Then
+        Dim parts() As String
+        ReDim parts(0 To nSeg - 1)
+        For i = 1 To nSeg
+            parts(i - 1) = segT(i)
+        Next i
+        fullText = Join(parts, "")
+    End If
+End Sub
+
+Private Sub SortIv(ByRef a() As Long, ByRef b() As Long, ByVal lo As Long, ByVal hi As Long)
+    Dim i As Long, j As Long, pv As Long, t As Long
+    i = lo: j = hi: pv = a((lo + hi) \ 2)
+    Do While i <= j
+        Do While a(i) < pv: i = i + 1: Loop
+        Do While a(j) > pv: j = j - 1: Loop
+        If i <= j Then
+            t = a(i): a(i) = a(j): a(j) = t
+            t = b(i): b(i) = b(j): b(j) = t
+            i = i + 1: j = j - 1
+        End If
+    Loop
+    If lo < j Then SortIv a, b, lo, j
+    If i < hi Then SortIv a, b, i, hi
 End Sub
 
 Private Function SegText(ByVal r As Range, ByVal a As Long, ByVal b As Long) As String
@@ -385,14 +429,30 @@ End Function
 
 Private Sub AddSeg(ByRef segA() As Long, ByRef segB() As Long, ByRef segT() As String, ByRef segTS() As Long, _
                    ByRef nSeg As Long, ByRef fullText As String, ByVal a As Long, ByVal b As Long, ByVal t As String)
+    Dim p As Long, k As Long, c7() As Long
     If nSeg >= UBound(segA) Then
         ReDim Preserve segA(1 To nSeg * 2): ReDim Preserve segB(1 To nSeg * 2)
         ReDim Preserve segT(1 To nSeg * 2): ReDim Preserve segTS(1 To nSeg * 2)
+        ReDim Preserve mSegC7(1 To nSeg * 2)
     End If
     nSeg = nSeg + 1
     segA(nSeg) = a: segB(nSeg) = b: segT(nSeg) = t
-    segTS(nSeg) = Len(fullText) + 1
-    fullText = fullText & t
+    segTS(nSeg) = mTextLen + 1
+    mTextLen = mTextLen + Len(t)
+    ' offsets of end-of-cell marks (Chr 7: two characters, one position)
+    mSegC7(nSeg) = Empty
+    p = InStr(1, t, Chr$(7), vbBinaryCompare)
+    If p > 0 Then
+        ReDim c7(1 To 16)
+        Do While p > 0
+            k = k + 1
+            If k > UBound(c7) Then ReDim Preserve c7(1 To k * 2)
+            c7(k) = p
+            p = InStr(p + 1, t, Chr$(7), vbBinaryCompare)
+        Loop
+        ReDim Preserve c7(1 To k)
+        mSegC7(nSeg) = c7
+    End If
 End Sub
 
 ' A segment whose text does not map 1:1 contains positions without text
@@ -430,54 +490,123 @@ Private Function CountChar(ByVal s As String, ByVal c As String) As Long
     CountChar = Len(s) - Len(Replace(s, c, ""))
 End Function
 
-' text position -> document position (-1 if not mappable)
+' text position -> document position (-1 if not mappable).
+' Binary search for the segment, binary search for the end-of-cell marks.
 Private Function MapPos(ByVal p As Long, ByRef segA() As Long, ByRef segT() As String, ByRef segTS() As Long, _
                         ByVal nSeg As Long, ByRef segIdx As Long) As Long
-    Dim i As Long, off As Long
+    Dim lo As Long, hi As Long, mid_ As Long, i As Long, off As Long, c7 As Variant, before As Long
     MapPos = -1
-    For i = nSeg To 1 Step -1
-        If p >= segTS(i) Then
-            If segA(i) < 0 Then Exit Function
-            off = p - segTS(i)
-            If off >= Len(segT(i)) Then Exit Function
-            segIdx = i
-            MapPos = segA(i) + off - CountChar(Left$(segT(i), off), Chr$(7))
-            Exit Function
-        End If
-    Next i
+    If nSeg < 1 Then Exit Function
+    If p < segTS(1) Then Exit Function
+    lo = 1: hi = nSeg
+    Do While lo < hi
+        mid_ = (lo + hi + 1) \ 2
+        If segTS(mid_) <= p Then lo = mid_ Else hi = mid_ - 1
+    Loop
+    i = lo
+    If segA(i) < 0 Then Exit Function
+    off = p - segTS(i)
+    If off >= Len(segT(i)) Then Exit Function
+    segIdx = i
+    If Not IsEmpty(mSegC7(i)) Then
+        c7 = mSegC7(i)
+        ' number of marks at offsets 1..off  (positions <= off)
+        lo = 1: hi = UBound(c7): before = 0
+        Do While lo <= hi
+            mid_ = (lo + hi) \ 2
+            If c7(mid_) <= off Then before = mid_: lo = mid_ + 1 Else hi = mid_ - 1
+        Loop
+    End If
+    MapPos = segA(i) + off - before
+End Function
+
+' Document positions [d1, d2) of change c; False if not inside one segment.
+Private Function MapChange(ByVal pos As Long, ByVal ln As Long, ByRef segA() As Long, ByRef segT() As String, _
+                           ByRef segTS() As Long, ByVal nSeg As Long, ByRef d1 As Long, ByRef d2 As Long) As Boolean
+    Dim s1 As Long, s2 As Long, e As Long
+    If ln = 0 Then Exit Function
+    d1 = MapPos(pos, segA, segT, segTS, nSeg, s1)
+    If d1 < 0 Then Exit Function
+    e = MapPos(pos + ln - 1, segA, segT, segTS, nSeg, s2)
+    If e < 0 Or s1 <> s2 Then Exit Function
+    d2 = e + 1
+    MapChange = True
 End Function
 
 ' Document range for change c (Nothing if it cannot be mapped inside one segment)
 Private Function ChangeRange(ByVal rng As Range, ByRef c As YAChange, ByRef segA() As Long, ByRef segT() As String, _
                              ByRef segTS() As Long, ByVal nSeg As Long) As Range
-    Dim d1 As Long, d2 As Long, s1 As Long, s2 As Long, r As Range
-    d1 = MapPos(c.Pos, segA, segT, segTS, nSeg, s1)
-    If d1 < 0 Then Exit Function
-    If Len(c.OldText) = 0 Then Exit Function
-    d2 = MapPos(c.Pos + Len(c.OldText) - 1, segA, segT, segTS, nSeg, s2)
-    If d2 < 0 Or s1 <> s2 Then Exit Function
+    Dim d1 As Long, d2 As Long, r As Range
+    If Not MapChange(c.Pos, Len(c.OldText), segA, segT, segTS, nSeg, d1, d2) Then Exit Function
     Set r = rng.Duplicate
-    r.SetRange d1, d2 + 1
+    r.SetRange d1, d2
     Set ChangeRange = r
 End Function
 
 '------------------------------------------------------------------------------
 ' Language tags and Russian "ask"
 '------------------------------------------------------------------------------
+' Positions of paragraph breaks (Chr 13, 7, 10, 12, U+2029) of the current
+' text, sorted - built once per range, then each lookup is a binary search
+' instead of scanning the paragraph character by character.
+Private Sub BuildParaIndex(ByRef t As String)
+    Dim codes As Variant, k As Long, p As Long, c As String
+    mBrkN = 0
+    ReDim mBrk(1 To 64)
+    For Each codes In Array(13, 7, 10, 12, &H2029&)
+        c = ChrW(codes)
+        p = InStr(1, t, c, vbBinaryCompare)
+        Do While p > 0
+            mBrkN = mBrkN + 1
+            If mBrkN > UBound(mBrk) Then ReDim Preserve mBrk(1 To mBrkN * 2)
+            mBrk(mBrkN) = p
+            p = InStr(p + 1, t, c, vbBinaryCompare)
+        Loop
+    Next codes
+    If mBrkN > 1 Then SortLongs mBrk, 1, mBrkN
+    mBrkLen = Len(t)
+End Sub
+
+Private Sub SortLongs(ByRef a() As Long, ByVal lo As Long, ByVal hi As Long)
+    Dim i As Long, j As Long, pv As Long, t As Long
+    i = lo: j = hi: pv = a((lo + hi) \ 2)
+    Do While i <= j
+        Do While a(i) < pv: i = i + 1: Loop
+        Do While a(j) > pv: j = j - 1: Loop
+        If i <= j Then
+            t = a(i): a(i) = a(j): a(j) = t
+            i = i + 1: j = j - 1
+        End If
+    Loop
+    If lo < j Then SortLongs a, lo, j
+    If i < hi Then SortLongs a, i, hi
+End Sub
+
 Private Function ParaBounds(ByRef t As String, ByVal p As Long, ByRef pe As Long) As Long
-    Dim a As Long, b As Long
-    a = p
-    Do While a > 1
-        If IsParaBreakCode(CodeAt(t, a - 1)) Then Exit Do
-        a = a - 1
+    Dim lo As Long, hi As Long, m As Long, prevB As Long, nextB As Long
+    If mBrkLen <> Len(t) Then BuildParaIndex t
+    ' last break before p, first break after p
+    prevB = 0: nextB = Len(t) + 1
+    lo = 1: hi = mBrkN
+    Do While lo <= hi
+        m = (lo + hi) \ 2
+        If mBrk(m) < p Then
+            prevB = mBrk(m): lo = m + 1
+        Else
+            hi = m - 1
+        End If
     Loop
-    b = p
-    Do While b < Len(t)
-        If IsParaBreakCode(CodeAt(t, b + 1)) Then Exit Do
-        b = b + 1
+    lo = 1: hi = mBrkN
+    Do While lo <= hi
+        m = (lo + hi) \ 2
+        If mBrk(m) > p Then
+            nextB = mBrk(m): hi = m - 1
+        Else
+            lo = m + 1
+        End If
     Loop
-    pe = b
-    ParaBounds = a
+    pe = nextB - 1
+    ParaBounds = prevB + 1
 End Function
 
 Private Sub HostFilter(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Long, ByRef segA() As Long, _
@@ -485,14 +614,14 @@ Private Sub HostFilter(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Lo
                        ByRef fullText As String)
     Dim i As Long, r As Range, lid As Long, rngLid As Long, ps As Long, pe As Long
     Dim sig As Object, k As String, grp As Long, ans As VbMsgBoxResult, j As Long, storyDom As Long
+    Dim plang As Object, lr As Range, d1 As Long, d2 As Long
 
     ' --- letters inside tracked insertions are left alone
     If mInsN > 0 Then
         For i = 1 To n
             If ch(i).Applied Then
-                Set r = ChangeRange(rng, ch(i), segA, segT, segTS, nSeg)
-                If Not r Is Nothing Then
-                    If InInsertion(r.Start, r.End) Then ch(i).Applied = False: ch(i).Reason = "SKIP:REVISION"
+                If MapChange(ch(i).Pos, Len(ch(i).OldText), segA, segT, segTS, nSeg, d1, d2) Then
+                    If InInsertion(d1, d2) Then ch(i).Applied = False: ch(i).Reason = "SKIP:REVISION"
                 End If
             End If
         Next i
@@ -503,6 +632,8 @@ Private Sub HostFilter(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Lo
     '     being converted (a Russian tag on Latin text means nothing).
     If mSkipLang And mLangSkip.Count > 0 Then
         Set sig = CreateObject("Scripting.Dictionary")
+        Set plang = CreateObject("Scripting.Dictionary")
+        Set lr = rng.Duplicate
         DominantLanguage rng.Document
         storyDom = RangeDominant(rng)
         On Error Resume Next
@@ -512,12 +643,16 @@ Private Sub HostFilter(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Lo
             If ch(i).Applied Then
                 lid = rngLid
                 If lid = WD_UNDEFINED Or lid = 0 Then
-                    Set r = ChangeRange(rng, ch(i), segA, segT, segTS, nSeg)
-                    lid = 0
-                    If Not r Is Nothing Then
-                        On Error Resume Next
-                        lid = r.LanguageID
-                        On Error GoTo 0
+                    ' language of the paragraph (cached); per change only if mixed
+                    lid = ParaLanguage(lr, fullText, ch(i).Pos, segA, segT, segTS, nSeg, plang)
+                    If lid = WD_UNDEFINED Or lid = 0 Then
+                        lid = 0
+                        If MapChange(ch(i).Pos, Len(ch(i).OldText), segA, segT, segTS, nSeg, d1, d2) Then
+                            On Error Resume Next
+                            lr.SetRange d1, d2
+                            lid = lr.LanguageID
+                            On Error GoTo 0
+                        End If
                     End If
                 End If
                 If mLangSkip.Exists(lid) And lid <> mDomLid And lid <> storyDom And ScriptMatches(lid) Then
@@ -582,6 +717,24 @@ Private Sub DominantLanguage(ByVal doc As Document)
     Next k
 End Sub
 
+' Language tag of the paragraph that contains text position p (cached).
+Private Function ParaLanguage(ByVal lr As Range, ByRef fullText As String, ByVal p As Long, ByRef segA() As Long, _
+                              ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long, ByVal cache As Object) As Long
+    Dim ps As Long, pe As Long, d1 As Long, d2 As Long, k As String, lid As Long
+    ps = ParaBounds(fullText, p, pe)
+    k = CStr(ps)
+    If cache.Exists(k) Then ParaLanguage = cache(k): Exit Function
+    lid = 0
+    If MapChange(ps, pe - ps + 1, segA, segT, segTS, nSeg, d1, d2) Then
+        On Error Resume Next
+        lr.SetRange d1, d2
+        lid = lr.LanguageID
+        On Error GoTo 0
+    End If
+    cache(k) = lid
+    ParaLanguage = lid
+End Function
+
 ' Language with the most text inside one range (story, text box, selection).
 Private Function RangeDominant(ByVal rng As Range) As Long
     Dim d As Object, p As Paragraph, lid As Long, k As Variant, best As Long, cnt As Long
@@ -616,10 +769,18 @@ End Function
 ' Applying changes (end -> start), contiguous runs with uniform formatting are
 ' replaced at once, everything else character group by character group.
 '------------------------------------------------------------------------------
+' One reusable work range per story keeps it to three Word calls per change:
+' SetRange, read .Text (must equal the expected old letters), write .Text.
 Private Function ApplyAll(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Long, ByRef segA() As Long, _
-                          ByRef segB() As Long, ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long) As Long
-    Dim i As Long, j As Long, k As Long, oldT As String, newT As String, r As Range, delta As Long
+                          ByRef segB() As Long, ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long, _
+                          ByRef fullText As String) As Long
+    Dim i As Long, j As Long, k As Long, oldT As String, newT As String, delta As Long
+    Dim wr As Range, d1 As Long, d2 As Long, uni As Object, u As Boolean
 
+    Set wr = rng.Duplicate
+    wr.TextRetrievalMode.IncludeHiddenText = True
+    wr.TextRetrievalMode.IncludeFieldCodes = False
+    Set uni = CreateObject("Scripting.Dictionary")
     i = n
     Do While i >= 1
         If Not ch(i).Applied Then
@@ -639,14 +800,20 @@ Private Function ApplyAll(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As
                     oldT = oldT & ch(k).OldText
                     newT = newT & ch(k).NewText
                 Next k
-                Set r = RunRange(rng, ch(j).Pos, Len(oldT), segA, segT, segTS, nSeg)
-                If Not r Is Nothing Then
-                    If UniformFormat(r) Then
-                        If ReplaceExact(r, oldT, newT) Then
+                If MapChange(ch(j).Pos, Len(oldT), segA, segT, segTS, nSeg, d1, d2) Then
+                    ' a run is replaced at once only when its formatting is uniform; the
+                    ' check is done once per paragraph (cached), per run only if mixed
+                    u = ParaUniform(wr, fullText, ch(j).Pos, segA, segT, segTS, nSeg, uni)
+                    If Not u Then
+                        wr.SetRange d1, d2
+                        u = UniformFormat(wr)
+                    End If
+                    If u Then
+                        If FastReplace(wr, d1, d2, oldT, newT) Then
                             delta = delta + Len(newT) - Len(oldT)
                             gWApplied = gWApplied + (i - j + 1)
                         Else
-                            Dbg "run failed: old=[" & EscU(oldT) & "] range=" & r.Start & "-" & r.End & " text=[" & EscU(r.Text) & "] revs=" & r.Revisions.Count & " fields=" & r.Fields.Count
+                            Dbg "run failed: old=[" & EscU(oldT) & "] at " & d1 & "-" & d2
                             For k = i To j Step -1
                                 MarkFailed ch(k), "SKIP:MISMATCH"
                             Next k
@@ -658,14 +825,13 @@ Private Function ApplyAll(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As
             End If
             ' one by one
             For k = i To j Step -1
-                Set r = ChangeRange(rng, ch(k), segA, segT, segTS, nSeg)
-                If r Is Nothing Then
+                If Not MapChange(ch(k).Pos, Len(ch(k).OldText), segA, segT, segTS, nSeg, d1, d2) Then
                     MarkFailed ch(k), "SKIP:UNMAPPED"
-                ElseIf ReplaceExact(r, ch(k).OldText, ch(k).NewText) Then
+                ElseIf FastReplace(wr, d1, d2, ch(k).OldText, ch(k).NewText) Then
                     delta = delta + Len(ch(k).NewText) - Len(ch(k).OldText)
                     gWApplied = gWApplied + 1
                 Else
-                    Dbg "change failed: old=[" & EscU(ch(k).OldText) & "] range=" & r.Start & "-" & r.End & " text=[" & EscU(r.Text) & "] revs=" & r.Revisions.Count
+                    Dbg "change failed: old=[" & EscU(ch(k).OldText) & "] at " & d1 & "-" & d2
                     MarkFailed ch(k), "SKIP:MISMATCH"
                 End If
             Next k
@@ -676,12 +842,37 @@ NextRun:
     ApplyAll = delta
 End Function
 
-Private Function RunRange(ByVal rng As Range, ByVal p As Long, ByVal ln As Long, ByRef segA() As Long, _
-                          ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long) As Range
-    Dim c As YAChange
-    c.Pos = p
-    c.OldText = String$(ln, "x")
-    Set RunRange = ChangeRange(rng, c, segA, segT, segTS, nSeg)
+' wr -> [d1, d2): replace when it holds exactly oldT and is not inside a
+' tracked insertion.
+Private Function FastReplace(ByVal wr As Range, ByVal d1 As Long, ByVal d2 As Long, ByVal oldT As String, ByVal newT As String) As Boolean
+    On Error GoTo EH
+    If mInsN > 0 Then
+        If InInsertion(d1, d2) Then Exit Function
+    End If
+    wr.SetRange d1, d2
+    If wr.Text <> oldT Then Exit Function
+    wr.Text = newT
+    FastReplace = True
+    Exit Function
+EH:
+    FastReplace = False
+End Function
+
+' Is the paragraph that contains text position p uniformly formatted?
+' Cached per paragraph; False when the paragraph spans several segments.
+Private Function ParaUniform(ByVal wr As Range, ByRef fullText As String, ByVal p As Long, ByRef segA() As Long, _
+                             ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long, ByVal cache As Object) As Boolean
+    Dim ps As Long, pe As Long, d1 As Long, d2 As Long, k As String
+    ps = ParaBounds(fullText, p, pe)
+    k = CStr(ps)
+    If cache.Exists(k) Then ParaUniform = cache(k): Exit Function
+    If MapChange(ps, pe - ps + 1, segA, segT, segTS, nSeg, d1, d2) Then
+        wr.SetRange d1, d2
+        cache(k) = UniformFormat(wr)
+    Else
+        cache(k) = False
+    End If
+    ParaUniform = cache(k)
 End Function
 
 Private Sub MarkFailed(ByRef c As YAChange, ByVal reason As String)
@@ -758,14 +949,17 @@ End Sub
 Private Sub CollectReview(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Long, ByRef segA() As Long, _
                           ByRef segB() As Long, ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long, _
                           ByVal where As String, ByRef fullText As String)
-    Dim i As Long, r As Range, idx As Long, key As Long, lastKey As Long, items As Collection
-    Dim ps As Long, pe As Long, w As String, wn As String
+    ' No Range objects here: Word updates every live Range on every edit, so
+    ' thousands of them make a big conversion quadratic. Only text positions
+    ' are kept; FinalizeReview creates one Range per item after the edits.
+    Dim i As Long, idx As Long, key As Long, lastKey As Long, ops As Collection
+    Dim ps As Long, pe As Long, w As String, wn As String, d1 As Long, d2 As Long
+    Set mPendRev = New Collection
     lastKey = -1
     For i = 1 To n
         If Not ch(i).Applied And ch(i).Confidence = YA_AMBIGUOUS And ch(i).Reason <> "SKIP:LANGTAG" Then
             If ch(i).Reason = "SKIP:RUSSIAN" Then key = -ch(i).GroupId - 1 Else key = ch(i).WordStart
-            Set r = ChangeRange(rng, ch(i), segA, segT, segTS, nSeg)
-            If Not r Is Nothing Then
+            If MapChange(ch(i).Pos, Len(ch(i).OldText), segA, segT, segTS, nSeg, d1, d2) Then
                 If key <> lastKey Then
                     If ch(i).Reason = "SKIP:RUSSIAN" Then
                         ps = ParaBounds(fullText, ch(i).Pos, pe)
@@ -775,15 +969,66 @@ Private Sub CollectReview(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As
                         w = ch(i).WordText: wn = ch(i).WordNew
                     End If
                     idx = Rev_Add(w, wn, ch(i).Reason, where)
-                    If idx = 0 Then Exit Sub
+                    If idx = 0 Then Exit For
                     If ch(i).Reason = "SKIP:RUSSIAN" Then gRevKey(idx) = "RUS:" & idx
-                    Set items = New Collection
-                    gWRevItems.Add items
+                    Set ops = New Collection
+                    mPendRev.Add ops
                     lastKey = key
                 End If
-                items.Add Array(r, ch(i).NewText, ch(i).OldText)
+                ops.Add Array(ch(i).Pos, ch(i).OldText, ch(i).NewText)
                 gRevChanges(gRevN) = gRevChanges(gRevN) + 1
             End If
         End If
     Next i
 End Sub
+
+' After the edits of the range: turn the pending review items into ONE Range
+' each (covering the item's letters) + the changes as offsets inside it.
+Private Sub FinalizeReview(ByVal rng As Range, ByRef ch() As YAChange, ByVal n As Long, ByRef segA() As Long, _
+                           ByRef segT() As String, ByRef segTS() As Long, ByVal nSeg As Long)
+    Dim aPos() As Long, aCum() As Long, na As Long, i As Long, k As Long, cum As Long
+    Dim ops As Variant, o As Variant, s1 As Long, sp As Long, ep As Long, dp As Long, r As Range
+    Dim newOps As Collection, starts() As Long
+    If mPendRev Is Nothing Then Exit Sub
+    If mPendRev.Count = 0 Then Exit Sub
+    ' applied changes (text order) with the running length difference
+    ReDim aPos(1 To n + 1): ReDim aCum(1 To n + 1)
+    For i = 1 To n
+        If ch(i).Applied Then
+            na = na + 1
+            cum = cum + Len(ch(i).NewText) - Len(ch(i).OldText)
+            aPos(na) = ch(i).Pos: aCum(na) = cum
+        End If
+    Next i
+    For Each ops In mPendRev
+        ReDim starts(1 To ops.Count)
+        sp = 2147483647: ep = -1: k = 0
+        For Each o In ops
+            k = k + 1
+            dp = MapPos(o(0), segA, segT, segTS, nSeg, s1) + DeltaBefore(aPos, aCum, na, o(0))
+            starts(k) = dp
+            If dp < sp Then sp = dp
+            If dp + Len(o(1)) > ep Then ep = dp + Len(o(1))
+        Next o
+        Set r = rng.Duplicate
+        r.SetRange sp, ep
+        Set newOps = New Collection
+        k = 0
+        For Each o In ops
+            k = k + 1
+            newOps.Add Array(starts(k) - sp, o(1), o(2))
+        Next o
+        gWRevItems.Add Array(r, newOps)
+    Next ops
+    Set mPendRev = Nothing
+End Sub
+
+' Sum of the length differences of applied changes before text position p.
+Private Function DeltaBefore(ByRef aPos() As Long, ByRef aCum() As Long, ByVal na As Long, ByVal p As Long) As Long
+    Dim lo As Long, hi As Long, m As Long
+    lo = 1: hi = na
+    Do While lo <= hi
+        m = (lo + hi) \ 2
+        If aPos(m) < p Then DeltaBefore = aCum(m): lo = m + 1 Else hi = m - 1
+    Loop
+End Function

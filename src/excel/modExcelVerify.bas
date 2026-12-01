@@ -27,29 +27,39 @@ Public Function XV_Snapshot(ByVal wb As Workbook) As String
     XV_Snapshot = s
 End Function
 
+' Every formula of the sheet as one string. Built with an array + Join: growing
+' a string formula by formula is quadratic and takes minutes on big sheets.
 Private Function FormulaText(ByVal ws As Worksheet) As String
-    Dim fr As Range, ar As Range, v As Variant, r As Long, c As Long, t As String, cnt As Long
+    Dim fr As Range, ar As Range, v As Variant, r As Long, c As Long, cnt As Long, parts() As String, m As Long
     On Error Resume Next
     Set fr = ws.UsedRange.SpecialCells(-4123)       ' xlCellTypeFormulas
     On Error GoTo 0
     If fr Is Nothing Then FormulaText = "0": Exit Function
+    ReDim parts(0 To 1023)
     For Each ar In fr.Areas
         v = ar.Formula
         If ar.Count = 1 Then
-            t = t & ar.Address & "=" & v & ChrW(1)
+            AddPart parts, m, ar.Address & "=" & v
             cnt = cnt + 1
         Else
+            AddPart parts, m, "@" & ar.Address
             For r = 1 To UBound(v, 1)
                 For c = 1 To UBound(v, 2)
-                    t = t & v(r, c) & ChrW(1)
+                    AddPart parts, m, CStr(v(r, c))
                     cnt = cnt + 1
                 Next c
             Next r
-            t = t & "@" & ar.Address & ChrW(2)
         End If
     Next ar
-    FormulaText = cnt & "|" & t
+    ReDim Preserve parts(0 To m - 1)
+    FormulaText = cnt & "|" & Join(parts, ChrW(1))
 End Function
+
+Private Sub AddPart(ByRef parts() As String, ByRef m As Long, ByVal s As String)
+    If m > UBound(parts) Then ReDim Preserve parts(0 To m * 2)
+    parts(m) = s
+    m = m + 1
+End Sub
 
 Private Function MergedAreas(ByVal ws As Worksheet) As String
     Dim ur As Range, mc As Variant, c As Range, d As Object, k As Variant, t As String, cnt As Long

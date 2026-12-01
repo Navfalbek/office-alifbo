@@ -73,12 +73,22 @@ Public Sub XS_ProcessWorkbook(ByVal wb As Workbook)
 End Sub
 
 Public Sub XS_ProcessSheet(ByVal ws As Worksheet)
-    Dim co As ChartObject, n As Long
+    Dim co As ChartObject, n As Long, pb As Boolean
     If mModify And ws.ProtectContents Then
         Rep_AddSkip "SKIP:PROTECTED", ws.Name
         Exit Sub
     End If
+    ' displayed page breaks make Excel re-paginate after every cell write
+    On Error Resume Next
+    pb = ws.DisplayPageBreaks
+    If mModify And pb Then ws.DisplayPageBreaks = False
+    On Error GoTo 0
     XS_ProcessCells ws, ws.UsedRange
+    If mModify And pb Then
+        On Error Resume Next
+        ws.DisplayPageBreaks = True
+        On Error GoTo 0
+    End If
     If CfgBool("Excel", "ConvertComments", True) Then ProcessComments ws
     If CfgBool("Excel", "ConvertShapes", True) And Not (mModify And ws.ProtectDrawingObjects) Then ProcessShapes ws, ws.Shapes
     If CfgBool("Excel", "ConvertCharts", True) And Not (mModify And ws.ProtectDrawingObjects) Then
@@ -99,7 +109,7 @@ End Sub
 '------------------------------------------------------------------------------
 Public Sub XS_ProcessCells(ByVal ws As Worksheet, ByVal area As Range)
     Dim rngT As Range, ar As Range, v As Variant, r As Long, c As Long, s As String
-    Dim ch() As YAChange, n As Long, cell As Range, excl As Range, pt As Object, lo As Object
+    Dim ch() As YAChange, n As Long, cell As Range, excl As Range, pt As Object, lo As Object, areaPlain As Boolean
 
     On Error Resume Next
     Set rngT = area.SpecialCells(XL_CONST, XL_TEXT)
@@ -120,11 +130,15 @@ Public Sub XS_ProcessCells(ByVal ws As Worksheet, ByVal area As Range)
 
     For Each ar In rngT.Areas
         v = ar.Value2
+        ' one font check for the whole block: if it is uniform, no cell in it
+        ' can be rich text (saves ten calls per changed cell)
+        areaPlain = False
+        If mModify Then areaPlain = Not XS_IsRich(ar)
         If ar.Count = 1 Then
             If VarType(v) = vbString Then
                 s = v
                 n = Engine_GetChanges(s, mMode, mDir, ch)
-                If n > 0 Then HandleCell ar.Cells(1, 1), s, ch, n, excl
+                If n > 0 Then HandleCell ar.Cells(1, 1), s, ch, n, excl, areaPlain
             End If
         Else
             For r = 1 To UBound(v, 1)
@@ -132,7 +146,7 @@ Public Sub XS_ProcessCells(ByVal ws As Worksheet, ByVal area As Range)
                     If VarType(v(r, c)) = vbString Then
                         s = v(r, c)
                         n = Engine_GetChanges(s, mMode, mDir, ch)
-                        If n > 0 Then HandleCell ar.Cells(r, c), s, ch, n, excl
+                        If n > 0 Then HandleCell ar.Cells(r, c), s, ch, n, excl, areaPlain
                     End If
                 Next c
             Next r
@@ -144,7 +158,8 @@ Private Function CellWhere(ByVal cell As Range) As String
     CellWhere = cell.Worksheet.Name & "!" & cell.Address(False, False)
 End Function
 
-Private Sub HandleCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YAChange, ByVal n As Long, ByVal excl As Range)
+Private Sub HandleCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YAChange, ByVal n As Long, ByVal excl As Range, _
+                       Optional ByVal knownPlain As Boolean = False)
     Dim i As Long, idx As Long, reason As String
 
     If mMode = YA_MODE_CHECK Then
@@ -177,7 +192,7 @@ Private Sub HandleCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YAC
     End If
     Rep_AddChanges ch, n
     If mMode = YA_MODE_CONVERT Then CollectReview cell, s, ch, n
-    If mModify Then ApplyCell cell, s, ch, n
+    If mModify Then ApplyCell cell, s, ch, n, knownPlain
 End Sub
 
 ' True when the cell has mixed character formatting.
@@ -194,8 +209,8 @@ EH:
 End Function
 
 ' Would Excel turn this text into something else (number, date, formula)?
-Private Function NeedsGuard(ByVal t As String, ByVal cell As Range) As Boolean
-    If cell.NumberFormat = "@" Then Exit Function
+Private Function NeedsGuard(ByVal t As String, ByVal numFmt As String) As Boolean
+    If numFmt = "@" Then Exit Function
     If Len(t) = 0 Then Exit Function
     Select Case Left$(t, 1)
         Case "=", "+", "-", "@": NeedsGuard = True: Exit Function
@@ -204,9 +219,10 @@ Private Function NeedsGuard(ByVal t As String, ByVal cell As Range) As Boolean
     If IsDate(t) Then NeedsGuard = True: Exit Function
 End Function
 
-Private Sub ApplyCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YAChange, ByVal n As Long)
+Private Sub ApplyCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YAChange, ByVal n As Long, _
+                      Optional ByVal knownPlain As Boolean = False)
     Dim newS As String, i As Long, oldFmt As String, prefix As String, ops As Collection, cnt As Long
-    Dim cur As Long, delta As Long
+    Dim cur As Long, delta As Long, vv As Variant, rich As Boolean
 
     newS = ApplyChanges(s, ch, n)
     If newS = s Then Exit Sub
@@ -215,7 +231,8 @@ Private Sub ApplyCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YACh
     Next i
     On Error GoTo EH
     oldFmt = cell.NumberFormat
-    If XS_IsRich(cell) Then
+    If Not knownPlain Then rich = XS_IsRich(cell)
+    If rich Then
         ' per-character edits, last to first; record reverse operations
         Set ops = New Collection
         For i = n To 1 Step -1
@@ -245,17 +262,18 @@ Private Sub ApplyCell(ByVal cell As Range, ByVal s As String, ByRef ch() As YACh
         gXUndo.Add Array("rich", cell, "", ops)
     Else
         prefix = cell.PrefixCharacter
-        If prefix = "'" Or NeedsGuard(newS, cell) Then
+        If prefix = "'" Or NeedsGuard(newS, oldFmt) Then
             cell.Value2 = "'" & newS
         Else
             cell.Value2 = newS
         End If
-        If VarType(cell.Value2) <> vbString Then
+        vv = cell.Value2                       ' read back once: must be exactly the new text
+        If VarType(vv) <> vbString Then
             cell.Value2 = "'" & s
             FailAll ch, n, "SKIP:MISMATCH", CellWhere(cell)
             Exit Sub
         End If
-        If cell.Value2 <> newS Then
+        If vv <> newS Then
             cell.Value2 = prefix & s
             FailAll ch, n, "SKIP:MISMATCH", CellWhere(cell)
             Exit Sub
@@ -325,34 +343,47 @@ End Function
 ' Text inside formulas: never changed, listed in the report
 '------------------------------------------------------------------------------
 Private Sub ReportFormulaLiterals(ByVal ws As Worksheet)
-    Dim fr As Range, cell As Range, f As String, cnt As Long, lit As String, p As Long, q As Long
-    Dim ch() As YAChange, n As Long, i As Long, hit As Boolean
+    Dim fr As Range, ar As Range, v As Variant, r As Long, c As Long, cnt As Long, reported As Long
     On Error Resume Next
     Set fr = ws.UsedRange.SpecialCells(XL_FORMULAS)
     On Error GoTo 0
     If fr Is Nothing Then Exit Sub
-    For Each cell In fr.Cells
-        cnt = cnt + 1
-        If cnt > 20000 Then Exit For
-        f = cell.Formula
-        If InStr(1, f, """") > 0 Then
-            hit = False
-            p = InStr(1, f, """")
-            Do While p > 0
-                q = InStr(p + 1, f, """")
-                If q = 0 Then Exit Do
-                lit = Mid$(f, p + 1, q - p - 1)
-                n = Engine_GetChanges(lit, YA_MODE_PREVIEW, mDir, ch)
-                For i = 1 To n
-                    If ch(i).Applied Then hit = True: Exit For
-                Next i
-                If hit Then Exit Do
-                p = InStr(q + 1, f, """")
-            Loop
-            If hit Then Rep_AddSkip "SKIP:FORMULA", CellWhere(cell) & ": " & f
+    For Each ar In fr.Areas                     ' formulas are read area by area, not cell by cell
+        v = ar.Formula
+        If ar.Count = 1 Then
+            If FormulaHasConvertible(CStr(v)) Then Rep_AddSkip "SKIP:FORMULA", CellWhere(ar) & ": " & v: reported = reported + 1
+        Else
+            For r = 1 To UBound(v, 1)
+                For c = 1 To UBound(v, 2)
+                    cnt = cnt + 1
+                    If FormulaHasConvertible(CStr(v(r, c))) Then
+                        reported = reported + 1
+                        If reported <= 5000 Then Rep_AddSkip "SKIP:FORMULA", CellWhere(ar.Cells(r, c)) & ": " & v(r, c)
+                    End If
+                Next c
+            Next r
         End If
-    Next cell
+        If cnt > 500000 Then Exit For
+    Next ar
 End Sub
+
+' Does a text literal inside the formula contain something the conversion would change?
+Private Function FormulaHasConvertible(ByVal f As String) As Boolean
+    Dim p As Long, q As Long, lit As String, ch() As YAChange, n As Long, i As Long
+    p = InStr(1, f, """")
+    Do While p > 0
+        q = InStr(p + 1, f, """")
+        If q = 0 Then Exit Do
+        lit = Mid$(f, p + 1, q - p - 1)
+        If Len(lit) > 0 Then
+            n = Engine_GetChanges(lit, YA_MODE_PREVIEW, mDir, ch)
+            For i = 1 To n
+                If ch(i).Applied Then FormulaHasConvertible = True: Exit Function
+            Next i
+        End If
+        p = InStr(q + 1, f, """")
+    Loop
+End Function
 
 '------------------------------------------------------------------------------
 ' Comments (notes)

@@ -79,6 +79,8 @@ tegmasdan**.
   qiliş» özgarişlarni qaytaradi.
 - Har bir aylantirişdan söng tuzilma avtomatik tekşiriladi; harflardan boşqa narsa
   özgargan bölsa, aylantiriş bekor qilinadi.
+- Katta fayllar: 190 betlik Word hujjati ~36 s da, 180 ming matnli katakli Excel kitobi
+  ~20 s da aylantiriladi (batafsil: inglizça «Performance» böğimi).
 
 ### Harflar jadvali va istisnolar
 
@@ -260,6 +262,37 @@ as `customUI14.xml`.
 - `tests\make-samples.ps1` creates `sample.docx` / `sample.xlsx` / `check.docx` that
   exercise every safety rule; `tests\run-integration.ps1` converts them through the built
   add-ins and checks structure, text and formatting independently.
+- `tests\make-bigsamples.ps1` builds large files (`big.docx`, ~190 pages; `big.xlsx`,
+  180k text cells + 180k formulas); `tests\benchmark.ps1 [-Direction n] [-Source name]`
+  times a conversion through the batch API (verification included).
+
+### Performance (large files)
+
+Measured with `tests\benchmark.ps1` (Office 365, one laptop core; whole conversion
+including the structural verification):
+
+| File | Direction | Changes | Before | Now |
+|---|---|---:|---:|---:|
+| `big.docx`, 190 pages | Old Latin → New | 41,102 | 1,249 s | 36 s |
+| `big_d1.docx`, 190 pages | New Latin → Cyrillic | 399,912 | ~1,067 s | 105 s |
+| `big.xlsx`, 180k text cells | Old Latin → New | | 92 s | 20 s |
+| `big_d1.xlsx` | New Latin → Cyrillic | ~1.7M letters | | 36 s |
+
+What made the difference:
+
+- Engine: candidates are found with `InStr` and only the chunks around them are
+  analysed; segment and paragraph lookups are binary searches; long strings are built
+  with arrays + `Join` (string `&` in a loop is quadratic in VBA).
+- Word: one reusable work range per story (three COM calls per edit); contiguous letters
+  of a word are replaced at once when the paragraph's formatting is uniform; Review
+  items keep text positions during the conversion and get their `Range` afterwards —
+  thousands of live `Range` objects made every edit slower (Word updates each of them);
+  spelling/grammar-as-you-type and background pagination are paused during the pass.
+- Excel: plain-text areas skip the per-cell rich-text check; one read-back per cell;
+  formulas are read per area (`Range.Formula` array) for the verification snapshot.
+
+Set `DebugLog=1` in `settings.ini` to get per-story timings in
+`%APPDATA%\YangiAlifbo\debug.log`.
 
 ### Project structure
 
@@ -272,7 +305,8 @@ src/word/          modWordMain, modWordStories, modWordVerify
 src/excel/         modExcelMain, modExcelScan, modExcelVerify, clsAppEvents.cls, ThisWorkbook.vba
 src/ribbon/        word_customUI14.xml, excel_customUI14.xml
 build/build.ps1    tools/gen-embedded.ps1, tools/dev-check.ps1
-tests/             corpus.txt, make-samples.ps1, run-integration.ps1
+tests/             corpus.txt, make-samples.ps1, run-integration.ps1,
+                   make-bigsamples.ps1, benchmark.ps1
 dist/              YangiAlifbo.dotm, YangiAlifbo.xlam
 install.ps1, uninstall.ps1
 ```

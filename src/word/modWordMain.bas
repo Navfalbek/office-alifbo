@@ -9,6 +9,16 @@ Private Const WD_NO_PROTECTION As Long = -1
 Private Const WD_WORD As Long = 2
 Private Const WD_NO_HIGHLIGHT As Long = 0
 
+' Word options switched off while converting (restored afterwards): checking
+' spelling/grammar as you type and background repagination slow down every
+' single edit in big documents.
+Private Type TWordState
+    saved As Boolean
+    spell As Boolean
+    grammar As Boolean
+    pagination As Boolean
+End Type
+
 Private mHl As Collection            ' Array(Range, original highlight index)
 Private mResForm As Object           ' modeless results form
 Private mReviewFresh As Boolean      ' review items come from the last conversion
@@ -36,6 +46,27 @@ Private Function CanModify(ByVal doc As Document) As Boolean
     CanModify = True
 End Function
 
+Private Sub WordFreeze(ByRef st As TWordState)
+    On Error Resume Next
+    If st.saved Then Exit Sub
+    st.spell = Options.CheckSpellingAsYouType
+    st.grammar = Options.CheckGrammarAsYouType
+    st.pagination = Options.Pagination
+    st.saved = True
+    Options.CheckSpellingAsYouType = False
+    Options.CheckGrammarAsYouType = False
+    Options.Pagination = False
+End Sub
+
+Private Sub WordRestore(ByRef st As TWordState)
+    On Error Resume Next
+    If Not st.saved Then Exit Sub
+    Options.CheckSpellingAsYouType = st.spell
+    Options.CheckGrammarAsYouType = st.grammar
+    Options.Pagination = st.pagination
+    st.saved = False
+End Sub
+
 '==============================================================================
 ' Conversion core
 '   sel = Nothing  -> whole document (all stories)
@@ -46,8 +77,11 @@ End Function
 Private Function ConvertCore(ByVal doc As Document, ByVal sel As Range, ByVal dirn As Long, ByVal useUndo As Boolean, _
                              ByRef msg As String) As Long
     Dim before As String, after As String, trackOld As Boolean, verify As Boolean, ur As Object, recording As Boolean
+    Dim ws As TWordState, t0 As Single
 
     On Error GoTo EH
+    t0 = Timer
+    WordFreeze ws
     trackOld = doc.TrackRevisions
     verify = CfgBool("Word", "VerifyAfterConvert", True)
     If verify Then before = WV_Snapshot(doc)
@@ -67,6 +101,7 @@ Private Function ConvertCore(ByVal doc As Document, ByVal sel As Range, ByVal di
     doc.TrackRevisions = trackOld
     If recording Then ur.EndCustomRecord: recording = False
     mReviewFresh = True
+    Dbg "convert: " & gWApplied & " changes in " & Format$(Timer - t0, "0.0") & " s"
 
     If verify Then
         after = WV_Snapshot(doc)
@@ -76,16 +111,20 @@ Private Function ConvertCore(ByVal doc As Document, ByVal sel As Range, ByVal di
             Rep_SetVerify msg
             If useUndo And gWApplied > 0 Then doc.Undo 1
             mReviewFresh = False
+            WordRestore ws
             ConvertCore = -1
             Exit Function
         End If
         Rep_SetVerify "OK"
     End If
+    WordRestore ws
+    Dbg "convert+verify: " & Format$(Timer - t0, "0.0") & " s"
     ConvertCore = gWApplied
     Exit Function
 EH:
     msg = L("msg_error") & " " & Err.Description
     On Error Resume Next
+    WordRestore ws
     doc.TrackRevisions = trackOld
     If recording Then ur.EndCustomRecord
     If useUndo And gWApplied > 0 Then doc.Undo 1     ' roll back the partial conversion
@@ -358,25 +397,30 @@ Private Sub ShowReviewForm()
     MsgBox LF("rev_done", n), vbInformation, YA_PRODUCT
 End Sub
 
+' Review item = Array(span Range, ops) where ops are Array(offset, old, new)
+' relative to the start of the span.
 Public Sub Host_RevJump(ByVal i As Long)
-    Dim items As Collection, r As Range
+    Dim it As Variant, r As Range
     On Error Resume Next
-    Set items = gWRevItems(i)
-    Set r = items(1)(0)
-    Set r = r.Duplicate
+    it = gWRevItems(i)
+    Set r = it(0).Duplicate
     r.Expand WD_WORD
     r.Select
     ActiveWindow.ScrollIntoView r, True
 End Sub
 
 Public Function Host_RevApply(ByVal i As Long) As Boolean
-    Dim items As Collection, a As Variant, ok As Boolean, k As Long
+    Dim it As Variant, ops As Collection, o As Variant, ok As Boolean, k As Long, span As Range, r As Range
     On Error GoTo EH
-    Set items = gWRevItems(i)
+    it = gWRevItems(i)
+    Set span = it(0)
+    Set ops = it(1)
     ok = True
-    For k = items.Count To 1 Step -1
-        a = items(k)
-        If Not WS_ReplaceExact(a(0), a(2), a(1)) Then ok = False
+    For k = ops.Count To 1 Step -1              ' last first: earlier offsets stay valid
+        o = ops(k)
+        Set r = span.Duplicate
+        r.SetRange span.Start + o(0), span.Start + o(0) + Len(o(1))
+        If Not WS_ReplaceExact(r, o(1), o(2)) Then ok = False
     Next k
     Host_RevApply = ok
     Exit Function
@@ -512,6 +556,33 @@ End Function
 Public Function YA_API_BatchConvertFile(ByVal inPath As String, ByVal outPath As String, ByVal dirn As Long) As String
     If Not Rep_Active() Then Rep_Begin L("rep_batch_title"), inPath, dirn
     YA_API_BatchConvertFile = Host_BatchConvertFile(inPath, outPath, dirn)
+End Function
+
+' Test entry: convert a file, then accept EVERY Review item (as if the user
+' pressed "Convert" for each), save. Returns "OK|<changes>|<review items applied>|"
+Public Function YA_API_ConvertAndReviewAll(ByVal inPath As String, ByVal outPath As String, ByVal dirn As Long) As String
+    Dim doc As Document, n As Long, msg As String, i As Long, ok As Long, fmt As Long
+    On Error GoTo EH
+    If Not Rep_Active() Then Rep_Begin L("rep_batch_title"), inPath, dirn
+    gWNoPrompts = True
+    Set doc = Documents.Open(FileName:=inPath, ConfirmConversions:=False, ReadOnly:=True, AddToRecentFiles:=False, Visible:=False)
+    fmt = doc.SaveFormat
+    n = ConvertCore(doc, Nothing, dirn, False, msg)
+    If n < 0 Then doc.Close 0: YA_API_ConvertAndReviewAll = "ERR|0|0|" & msg: GoTo Done
+    For i = 1 To gRevN
+        If Host_RevApply(i) Then ok = ok + 1
+    Next i
+    doc.SaveAs2 FileName:=outPath, FileFormat:=fmt, AddToRecentFiles:=False
+    doc.Close 0
+    YA_API_ConvertAndReviewAll = "OK|" & n & "|" & ok & "|"
+Done:
+    gWNoPrompts = False
+    Exit Function
+EH:
+    YA_API_ConvertAndReviewAll = "ERR|0|0|" & Err.Description
+    On Error Resume Next
+    If Not doc Is Nothing Then doc.Close 0
+    Resume Done
 End Function
 
 ' Check a file without changing it; returns "OK|<findings>|<summary by kind>"

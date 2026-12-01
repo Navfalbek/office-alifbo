@@ -95,8 +95,9 @@ End Function
 '==============================================================================
 Private Function ConvertCore(ByVal wb As Workbook, ByVal sel As Range, ByVal dirn As Long, ByVal makeBackup As Boolean, _
                              ByRef msg As String) As Long
-    Dim before As String, after As String, verify As Boolean, st As TAppState
+    Dim before As String, after As String, verify As Boolean, st As TAppState, t0 As Single
     On Error GoTo EH
+    t0 = Timer
     If makeBackup Then
         If Not BackupWb(wb, msg) Then
             Rep_SetVerify msg
@@ -117,6 +118,7 @@ Private Function ConvertCore(ByVal wb As Workbook, ByVal sel As Range, ByVal dir
     End If
     AppRestore st
     mReviewAfterConvert = True
+    Dbg "excel convert: " & gXApplied & " changes in " & Format$(Timer - t0, "0.0") & " s"
     If verify Then
         after = XV_Snapshot(wb)
         msg = XV_Compare(before, after, gXRenames)
@@ -130,6 +132,7 @@ Private Function ConvertCore(ByVal wb As Workbook, ByVal sel As Range, ByVal dir
         End If
         Rep_SetVerify "OK"
     End If
+    Dbg "excel convert+verify: " & Format$(Timer - t0, "0.0") & " s"
     If gXApplied > 0 And Not gXNoPrompts Then RegisterOnUndo
     ConvertCore = gXApplied
     Exit Function

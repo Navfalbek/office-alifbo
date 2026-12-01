@@ -153,6 +153,22 @@ try {
         Check 'Word N2C format: sh-letter bold' ($d2.Range($st + 2, $st + 3).Font.Bold -eq -1)
     } else { Check 'Word N2C format: word found' $false }
     $d1.Close([ref]0); $d2.Close([ref]0)
+
+    # ---- Review: convert, then accept every ambiguous item (positions shift after conversion)
+    $rDoc = Join-Path $outDir 'sample_review.docx'
+    if (Test-Path $rDoc) { Remove-Item $rDoc -Force }
+    $a1 = [string]$inDoc; $a2 = [string]$rDoc; $a3 = 1
+    $res = $w.Run('modWordMain.YA_API_ConvertAndReviewAll', [ref]$a1, [ref]$a2, [ref]$a3)
+    Write-Host "Word review-all: $res"
+    Check 'Word review: result OK and items applied' (($res -like 'OK|*') -and ([int]($res -split '\|')[2] -ge 1)) $res
+    $d0 = $w.Documents.Open($inDoc, $false, $true)
+    $d3 = $w.Documents.Open($rDoc, $false, $true)
+    $f0 = WordFacts $d0; $f3 = WordFacts $d3
+    foreach ($k in $f0.Keys) { Check "Word review structure: $k" ($f0[$k] -eq $f3[$k]) "before=$($f0[$k]) after=$($f3[$k])" }
+    $t3 = AllText $d3
+    Check 'Word review: foreign words converted on request' (Has $t3 (U '\u00C7icago, \u00C7atGPT')) ($t3.Substring([Math]::Max(0, $t3.IndexOf('icago') - 5), 30))
+    Check 'Word review: normal conversion still there' (Has $t3 (U 'To\u015Fkent \u015Fahri'))
+    $d0.Close([ref]0); $d3.Close([ref]0)
 } finally { $w.Quit([ref]0) }
 
 }

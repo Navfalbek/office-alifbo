@@ -19,16 +19,23 @@ Public Function WV_Snapshot(ByVal doc As Document) As String
     s = s & "tables=" & nT & vbLf & "rows=" & nR & vbLf & "cells=" & nC & vbLf
 
     ' fields of every story, with their codes (codes must never change)
+    Dim parts() As String
+    ReDim parts(0 To 63)
     junk = doc.Sections(1).Headers(1).Range.StoryType
     For Each st In doc.StoryRanges
         Do While Not st Is Nothing
             For Each f In st.Fields
+                If nF > UBound(parts) Then ReDim Preserve parts(0 To nF * 2)
+                parts(nF) = f.Code.Text
                 nF = nF + 1
-                codes = codes & f.Code.Text & "|"
             Next f
             Set st = st.NextStoryRange
         Loop
     Next st
+    If nF > 0 Then
+        ReDim Preserve parts(0 To nF - 1)
+        codes = Join(parts, "|")
+    End If
     s = s & "fields=" & nF & vbLf & "fieldcodes=" & codes & vbLf
 
     For Each h In doc.Hyperlinks

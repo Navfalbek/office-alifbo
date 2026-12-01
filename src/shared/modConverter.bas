@@ -871,23 +871,66 @@ End Function
 '==============================================================================
 ' OLD LATIN -> NEW LATIN
 '==============================================================================
+' Only the chunks that contain a candidate (a digraph like "sh", or an
+' apostrophe after o/g - or any apostrophe when the tutuq is normalised) are
+' examined; candidates are found with the native InStr, so long texts without
+' old letters cost almost nothing.
 Private Sub ScanOld2New(ByRef s As String, ByRef ch() As YAChange, ByRef n As Long, ByVal normTutuq As Boolean)
-    Dim L As Long, i As Long, cs As Long
+    Dim L As Long, i As Long, cs As Long, ce As Long, lastCe As Long, mk() As Byte
     L = Len(s)
-    i = 1
-    Do While i <= L
-        If IsSpaceCode(CodeAt(s, i)) Then
-            i = i + 1
-        Else
-            cs = i
-            Do While i <= L
-                If IsSpaceCode(CodeAt(s, i)) Then Exit Do
-                i = i + 1
-            Loop
-            ChunkO2N s, cs, i - 1, ch, n, normTutuq
+    If L = 0 Then Exit Sub
+    If Not MarkO2NCandidates(s, mk, normTutuq) Then Exit Sub
+    For i = 1 To L
+        If mk(i) <> 0 Then
+            If i > lastCe Then
+                ChunkAround s, i, L, cs, ce
+                ChunkO2N s, cs, ce, ch, n, normTutuq
+                lastCe = ce
+            End If
         End If
+    Next i
+End Sub
+
+' Whitespace-delimited chunk that contains position i.
+Private Sub ChunkAround(ByRef s As String, ByVal i As Long, ByVal L As Long, ByRef cs As Long, ByRef ce As Long)
+    cs = i
+    Do While cs > 1
+        If IsSpaceCode(CodeAt(s, cs - 1)) Then Exit Do
+        cs = cs - 1
+    Loop
+    ce = i
+    Do While ce < L
+        If IsSpaceCode(CodeAt(s, ce + 1)) Then Exit Do
+        ce = ce + 1
     Loop
 End Sub
+
+Private Function MarkO2NCandidates(ByRef s As String, ByRef mk() As Byte, ByVal normTutuq As Boolean) As Boolean
+    Dim lc As String, r As Long, p As Long, pat As String, a As Long, ac As String, found As Boolean
+    ReDim mk(1 To Len(s))
+    lc = LCase$(s)
+    For r = 1 To mO2NCount
+        If Len(mO2N_B(r)) > 0 Then
+            pat = mO2N_A(r) & mO2N_B(r)
+            p = InStr(1, lc, pat, vbBinaryCompare)
+            Do While p > 0
+                mk(p) = 1: found = True
+                p = InStr(p + 1, lc, pat, vbBinaryCompare)
+            Loop
+        End If
+    Next r
+    For a = 1 To Len(mApos)
+        ac = Mid$(mApos, a, 1)
+        p = InStr(1, s, ac, vbBinaryCompare)
+        Do While p > 0
+            If p > 1 Then
+                If normTutuq Or IsModBase(Mid$(s, p - 1, 1)) Then mk(p) = 1: found = True
+            End If
+            p = InStr(p + 1, s, ac, vbBinaryCompare)
+        Loop
+    Next a
+    MarkO2NCandidates = found
+End Function
 
 Private Function HasO2NTrigger(ByRef s As String, ByVal cs As Long, ByVal ce As Long) As Boolean
     Dim k As Long
@@ -1039,44 +1082,57 @@ End Sub
 '==============================================================================
 ' NEW LATIN -> OLD LATIN
 '==============================================================================
+' Only chunks that contain a new letter (o-umlaut, g-breve, s/c-cedilla) are examined.
 Private Sub ScanNew2Old(ByRef s As String, ByRef ch() As YAChange, ByRef n As Long)
-    Dim L As Long, i As Long, cs As Long, ce As Long, j As Long, ws As Long, chunk As String, pk As String
+    Dim L As Long, i As Long, cs As Long, ce As Long, lastCe As Long, mk() As Byte, p As Long, a As Long
+    Dim ac As String, found As Boolean
     L = Len(s)
-    i = 1
-    Do While i <= L
-        If IsSpaceCode(CodeAt(s, i)) Then
-            i = i + 1
-        Else
-            cs = i
-            Do While i <= L
-                If IsSpaceCode(CodeAt(s, i)) Then Exit Do
-                i = i + 1
-            Loop
-            ce = i - 1
-            chunk = Mid$(s, cs, ce - cs + 1)
-            pk = ProtectKind(chunk)
-            If Len(pk) > 0 Then
-                If HasNewLetter(chunk) Then AddCh ch, n, cs, chunk, chunk, "PROTECT", YA_CERTAIN, False, "SKIP:" & pk, cs, chunk, chunk, 0
-            Else
-                j = cs
-                Do While j <= ce
-                    If IsLetterCode(CodeAt(s, j)) Then
-                        ws = j
-                        Do While j <= ce
-                            If IsLetterCode(CodeAt(s, j)) Then
-                                j = j + 1
-                            ElseIf j < ce And IsAposChar(Mid$(s, j, 1)) Then
-                                If IsLetterCode(CodeAt(s, j + 1)) Then j = j + 1 Else Exit Do
-                            Else
-                                Exit Do
-                            End If
-                        Loop
-                        WordN2O s, ws, j - 1, cs, ce, ch, n
-                    Else
-                        j = j + 1
-                    End If
-                Loop
+    If L = 0 Then Exit Sub
+    ReDim mk(1 To L)
+    For a = 1 To Len(mNewLetters)
+        ac = Mid$(mNewLetters, a, 1)
+        p = InStr(1, s, ac, vbBinaryCompare)
+        Do While p > 0
+            mk(p) = 1: found = True
+            p = InStr(p + 1, s, ac, vbBinaryCompare)
+        Loop
+    Next a
+    If Not found Then Exit Sub
+    For i = 1 To L
+        If mk(i) <> 0 Then
+            If i > lastCe Then
+                ChunkAround s, i, L, cs, ce
+                ChunkN2O s, cs, ce, ch, n
+                lastCe = ce
             End If
+        End If
+    Next i
+End Sub
+
+Private Sub ChunkN2O(ByRef s As String, ByVal cs As Long, ByVal ce As Long, ByRef ch() As YAChange, ByRef n As Long)
+    Dim j As Long, ws As Long, chunk As String, pk As String
+    chunk = Mid$(s, cs, ce - cs + 1)
+    pk = ProtectKind(chunk)
+    If Len(pk) > 0 Then
+        If HasNewLetter(chunk) Then AddCh ch, n, cs, chunk, chunk, "PROTECT", YA_CERTAIN, False, "SKIP:" & pk, cs, chunk, chunk, 0
+        Exit Sub
+    End If
+    j = cs
+    Do While j <= ce
+        If IsLetterCode(CodeAt(s, j)) Then
+            ws = j
+            Do While j <= ce
+                If IsLetterCode(CodeAt(s, j)) Then
+                    j = j + 1
+                ElseIf j < ce And IsAposChar(Mid$(s, j, 1)) Then
+                    If IsLetterCode(CodeAt(s, j + 1)) Then j = j + 1 Else Exit Do
+                Else
+                    Exit Do
+                End If
+            Loop
+            WordN2O s, ws, j - 1, cs, ce, ch, n
+        Else
+            j = j + 1
         End If
     Loop
 End Sub
