@@ -4,22 +4,26 @@
 
   Word : dist\YangiAlifbo.dotm -> %APPDATA%\Microsoft\Word\STARTUP  (loads automatically)
   Excel: dist\YangiAlifbo.xlam -> %APPDATA%\Microsoft\AddIns        (registered + loads automatically)
+  PowerPoint: dist\YangiAlifbo.ppam -> %APPDATA%\Microsoft\AddIns   (registered + loads automatically)
 
-  Both folders are Office "trusted locations" by default, so the macros run
-  without a security prompt. Close Word and Excel before running.
+  These folders are Office "trusted locations" by default, so the macros run
+  without a security prompt. Close Word, Excel and PowerPoint before running.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File install.ps1
   powershell -ExecutionPolicy Bypass -File install.ps1 -WordOnly
 #>
-param([switch]$WordOnly, [switch]$ExcelOnly)
+param([switch]$WordOnly, [switch]$ExcelOnly, [switch]$PowerPointOnly)
 $ErrorActionPreference = 'Stop'
 $dist = Join-Path $PSScriptRoot 'dist'
-$doWord = -not $ExcelOnly
-$doExcel = -not $WordOnly
+$only = $WordOnly -or $ExcelOnly -or $PowerPointOnly
+$doWord = $WordOnly -or -not $only
+$doExcel = $ExcelOnly -or -not $only
+$doPpt = ($PowerPointOnly -or -not $only) -and (Test-Path (Join-Path $dist 'YangiAlifbo.ppam'))
 
 if ($doWord -and (Get-Process WINWORD -ErrorAction SilentlyContinue)) { throw 'Close Word first (Word must not be running).' }
 if ($doExcel -and (Get-Process EXCEL -ErrorAction SilentlyContinue)) { throw 'Close Excel first (Excel must not be running).' }
+if ($doPpt -and (Get-Process POWERPNT -ErrorAction SilentlyContinue)) { throw 'Close PowerPoint first (PowerPoint must not be running).' }
 
 if ($doWord) {
     $src = Join-Path $dist 'YangiAlifbo.dotm'
@@ -69,4 +73,20 @@ if ($doExcel) {
     }
     Write-Host "Excel: $dst" -ForegroundColor Green
 }
-Write-Host 'Installed. Start Word / Excel: the "Yangi alifbo" tab appears on the ribbon.' -ForegroundColor Cyan
+
+if ($doPpt) {
+    $src = Join-Path $dist 'YangiAlifbo.ppam'
+    $addins = Join-Path $env:APPDATA 'Microsoft\AddIns'
+    New-Item -ItemType Directory -Force -Path $addins | Out-Null
+    $dst = Join-Path $addins 'YangiAlifbo.ppam'
+    Copy-Item $src $dst -Force
+    Unblock-File $dst
+    # PowerPoint loads the add-ins listed under ...\PowerPoint\AddIns at every start
+    $ver = if (Test-Path 'HKCU:\Software\Microsoft\Office\16.0\PowerPoint') { '16.0' } else { '15.0' }
+    $key = "HKCU:\Software\Microsoft\Office\$ver\PowerPoint\AddIns\YangiAlifbo"
+    New-Item -Path $key -Force | Out-Null
+    Set-ItemProperty -Path $key -Name Path -Value $dst
+    Set-ItemProperty -Path $key -Name AutoLoad -Value 1 -Type DWord
+    Write-Host "PowerPoint: $dst" -ForegroundColor Green
+}
+Write-Host 'Installed. Start Word / Excel / PowerPoint: the "Yangi alifbo" tab appears on the ribbon.' -ForegroundColor Cyan

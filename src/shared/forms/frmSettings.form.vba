@@ -86,13 +86,14 @@ Private Sub UserForm_Initialize()
     On Error GoTo 0
 
     Set mp = AddC(Me.Controls, "Forms.MultiPage.1", "mp", 6, 6, 462, 366)
-    Do While mp.Pages.Count < 4
+    Do While mp.Pages.Count < 5
         mp.Pages.Add
     Loop
     mp.Pages(0).Caption = L("set_page_general")
     mp.Pages(1).Caption = L("set_page_word")
     mp.Pages(2).Caption = L("set_page_excel")
-    mp.Pages(3).Caption = L("set_page_backup")
+    mp.Pages(3).Caption = L("set_page_ppt")
+    mp.Pages(4).Caption = L("set_page_backup")
 
     '---------------- General
     Set pg = mp.Pages(0)
@@ -155,8 +156,21 @@ Private Sub UserForm_Initialize()
     AddCheck pg, "Excel", "VerifyAfterConvert", "set_verify", y, True: y = y + 20
     AddLabel pg.Controls, "lblXNote", 10, y + 6, 430, L("set_x_note")
 
-    '---------------- Backup
+    '---------------- PowerPoint
     Set pg = mp.Pages(3)
+    y = 8
+    AddCheck pg, "PowerPoint", "ConvertNotes", "set_p_notes", y, True: y = y + 20
+    AddCheck pg, "PowerPoint", "ConvertMasters", "set_p_masters", y, True: y = y + 20
+    AddCheck pg, "PowerPoint", "ConvertSmartArt", "set_p_smartart", y, True: y = y + 20
+    AddCheck pg, "PowerPoint", "ConvertCharts", "set_p_charts", y, True: y = y + 20
+    AddCheck pg, "PowerPoint", "VerifyAfterConvert", "set_verify", y, True: y = y + 20
+    With AddLabel(pg.Controls, "lblPNote", 10, y + 6, 430, L("set_p_note"))
+        .Height = 40
+        .WordWrap = True
+    End With
+
+    '---------------- Backup
+    Set pg = mp.Pages(4)
     y = 8
     AddLabel pg.Controls, "lblBackup", 10, y, 430, L("set_backupfolder")
     y = y + 20

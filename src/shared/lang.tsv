@@ -33,7 +33,7 @@ rb_btnMapping	Mapping table	Таблица букв	Harflar jadvali
 rb_btnAbout	About	О программе	Dastur haqida
 tip_btnConvertSel	Converts only the selected text. Formatting is kept.	Преобразует только выделенный текст. Форматирование сохраняется.	Faqat tanlangan matnni aylantiradi. Formatlaş saqlanadi.
 tip_btnConvertAll	Converts the whole file: text, tables, headers, footers, notes, comments and text boxes. Only letters change; formatting and structure stay the same.	Преобразует весь файл: текст, таблицы, колонтитулы, сноски, примечания, надписи. Меняются только буквы, форматирование и структура остаются прежними.	Butun faylni aylantiradi: matn, jadvallar, kolontitullar, izohlar, şarhlar va matn maydonlari. Faqat harflar özgaradi, formatlaş va tuzilma saqlanadi.
-tip_btnBatch	Converts all Word and Excel files of a folder and saves them as new files.	Преобразует все файлы Word и Excel в папке и сохраняет их как новые файлы.	Papkadagi barça Word va Excel fayllarini aylantirib, yangi fayl sifatida saqlaydi.
+tip_btnBatch	Converts all Word, Excel and PowerPoint files of a folder and saves them as new files.	Преобразует все файлы Word, Excel и PowerPoint в папке и сохраняет их как новые файлы.	Papkadagi barça Word, Excel va PowerPoint fayllarini aylantirib, yangi fayl sifatida saqlaydi.
 tip_btnCheck	Finds old letters, Cyrillic letters inside Latin words, wrong look-alike characters and inconsistent apostrophes. Changes nothing.	Находит старые буквы, кириллицу внутри латинских слов, неверные похожие символы и разные апострофы. Ничего не меняет.	Eski harflarni, lotin sözlar içidagi kirill harflarini, notöğri öxşaş belgilarni va har xil apostroflarni topadi. Heç nimani özgartirmaydi.
 tip_btnReview	Goes through the words that were not converted automatically (foreign words, exceptions, possible Russian text).	Показывает по одному слова, которые не были преобразованы автоматически (иностранные слова, исключения, возможный русский текст).	Avtomatik aylantirilmagan sözlarni (çet sözlar, istisnolar, rusça matn) birma-bir körsatadi.
 tip_btnFixLook	Replaces Cyrillic look-alikes inside Latin words and wrong characters (Ș, ı, combining marks) with the correct letters.	Заменяет кириллические двойники внутри латинских слов и неверные символы (Ș, ı, комбинируемые знаки) правильными буквами.	Lotin sözlar içidagi kirill harflarini va notöğri belgilarni (Ș, ı, qöşma belgilar) töğri harflarga almaştiradi.
@@ -264,3 +264,23 @@ rule_SKIP_REVISION	Inside a tracked change - accept or reject it first	Внут�
 dir4	New Latin → Cyrillic	Новая латиница → Кириллица	Yangi → Kirill
 rule_N2C	New {0} → Cyrillic	Новая {0} → кириллица	Yangi {0} → kirill
 rule_DICT_N2C	Dictionary word (exceptions.txt)	Слово из словаря (exceptions.txt)	Luğat sözi (exceptions.txt)
+rb_btnConvertAll_PowerPoint	Convert presentation	Преобразовать презентацию	Taqdimotni aylantiriş
+rb_btnCheck_PowerPoint	Check presentation	Проверить презентацию	Taqdimotni tekşiriş
+tip_btnUndo_PowerPoint	Reverts the last conversion (PowerPoint cannot reliably undo macros; a backup copy is also saved).	Отменяет последнее преобразование (PowerPoint не всегда может отменить макросы; резервная копия тоже сохраняется).	Oxirgi aylantirişni bekor qiladi (PowerPoint makrolarni işonçli bekor qila olmaydi; zaxira nusxa ham saqlanadi).
+tip_btnReport_PowerPoint	Opens the report of the last run in your web browser. Your file is never changed.	Открывает отчёт о последнем запуске в браузере. Ваш файл не меняется.	Oxirgi işga tuşiriş hisobotini brauzerda oçadi. Sizning faylingiz özgarmaydi.
+msg_ppt_undo_hint	"Undo last conversion" reverts it; a backup copy was saved.	«Отменить преобразование» вернёт изменения; резервная копия сохранена.	«Aylantirişni bekor qiliş» uni qaytaradi; zaxira nusxa saqlandi.
+msg_ppt_no_highlight	PowerPoint: findings are not highlighted. Use the list to go to each one.	PowerPoint: находки не выделяются цветом. Переходите к ним по списку.	PowerPoint: topilganlar rang bilan belgilanmaydi. Ularga röyxat orqali öting.
+msg_in_notes	The text is in the speaker notes of this slide.	Текст находится в заметках к этому слайду.	Matn şu slaydning maʼruzaçi izohlarida.
+msg_in_master	The text is in the slide master / layout:	Текст находится в образце слайдов / макете:	Matn slaydlar namunasi / maketida:
+set_page_ppt	PowerPoint	PowerPoint	PowerPoint
+set_p_notes	Convert speaker notes	Преобразовывать заметки докладчика	Maʼruzaçi izohlarini aylantiriş
+set_p_masters	Convert slide masters and layouts	Преобразовывать образцы слайдов и макеты	Slaydlar namunasi va maketlarini aylantiriş
+set_p_smartart	Convert SmartArt	Преобразовывать SmartArt	SmartArt elementlarini aylantiriş
+set_p_charts	Convert chart titles and axis titles	Преобразовывать заголовки диаграмм и осей	Diagramma va öq sarlavhalarini aylantiriş
+set_p_note	Comments, date and slide-number fields are never changed. Every edit keeps the formatting of the letters.	Примечания, поля даты и номера слайда не изменяются. Форматирование букв сохраняется.	Izohlar, sana va slayd raqami maydonlari özgartirilmaydi. Harflarning formatlaşi saqlanadi.
+batch_ppt	PowerPoint files (.pptx .ppt .pptm)	Файлы PowerPoint (.pptx .ppt .pptm)	PowerPoint fayllari (.pptx .ppt .pptm)
+where_slide	Slide	Слайд	Slayd
+where_notes	notes	заметки	izohlar
+where_master	Slide master	Образец слайдов	Slaydlar namunasi
+where_layout	Layout	Макет	Maket
+rule_SKIP_PPTCOMMENT	PowerPoint comments (not changed)	Примечания PowerPoint (не изменены)	PowerPoint izohlari (özgartirilmadi)

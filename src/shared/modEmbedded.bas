@@ -78,6 +78,14 @@ Public Function EmbeddedSettings() As String
     s = s & "; fill colour for Check (BGR number, 13551615 = light red)" & vbLf
     s = s & "HighlightColor=13551615" & vbLf
     s = s & "" & vbLf
+    s = s & "[PowerPoint]" & vbLf
+    s = s & "ConvertNotes=1" & vbLf
+    s = s & "; slide masters and layouts (titles, footers and texts of your own templates)" & vbLf
+    s = s & "ConvertMasters=1" & vbLf
+    s = s & "ConvertSmartArt=1" & vbLf
+    s = s & "ConvertCharts=1" & vbLf
+    s = s & "VerifyAfterConvert=1" & vbLf
+    s = s & "" & vbLf
     s = s & "[Backup]" & vbLf
     s = s & "; empty = next to the original file" & vbLf
     s = s & "Folder=" & vbLf
@@ -88,6 +96,7 @@ Public Function EmbeddedSettings() As String
     s = s & "IncludeSubfolders=1" & vbLf
     s = s & "IncludeWord=1" & vbLf
     s = s & "IncludeExcel=1" & vbLf
+    s = s & "IncludePowerPoint=1" & vbLf
     s = s & "; suffix = save next to original with Suffix; folder = save into OutputFolder" & vbLf
     s = s & "OutputMode=suffix" & vbLf
     s = s & "Suffix=_yangi" & vbLf
@@ -100,6 +109,7 @@ Public Function EmbeddedSettings() As String
     s = s & "; full path of the other add-in for mixed batch runs (empty = default install path)" & vbLf
     s = s & "WordAddin=" & vbLf
     s = s & "ExcelAddin=" & vbLf
+    s = s & "PowerPointAddin=" & vbLf
     s = s & "; tests/corpus.txt used by RunAllTests" & vbLf
     s = s & "TestCorpus=" & vbLf
     EmbeddedSettings = Unesc(s)
@@ -633,10 +643,10 @@ Private Sub LangData_2(ByVal d As Object)
     t = t & "\u044F \u043F\u0440\u0435\u0436\u043D\u0438\u043C\u0438."
     t = t & vbTab & "Butun faylni aylantiradi: matn, jadvallar, kolontitullar, izohlar, \u015Farhlar va matn maydonlari. Faqat harflar \u00F6zgaradi, formatla\u015F va tuzilma saqlanadi."
     d("tip_btnConvertAll") = t
-    t = "Converts all Word and Excel files of a folder and saves them as new files."
-    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u0443\u0435\u0442 \u0432\u0441\u0435 \u0444\u0430\u0439\u043B\u044B Word \u0438 Excel \u0432 \u043F\u0430\u043F\u043A\u0435 \u0438 "
-    t = t & "\u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442 \u0438\u0445 \u043A\u0430\u043A \u043D\u043E\u0432\u044B\u0435 \u0444\u0430\u0439\u043B\u044B."
-    t = t & vbTab & "Papkadagi bar\u00E7a Word va Excel fayllarini aylantirib, yangi fayl sifatida saqlaydi."
+    t = "Converts all Word, Excel and PowerPoint files of a folder and saves them as new files."
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u0443\u0435\u0442 \u0432\u0441\u0435 \u0444\u0430\u0439\u043B\u044B Word, Excel \u0438 PowerPoint \u0432 \u043F\u0430\u043F\u043A"
+    t = t & "\u0435 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442 \u0438\u0445 \u043A\u0430\u043A \u043D\u043E\u0432\u044B\u0435 \u0444\u0430\u0439\u043B\u044B."
+    t = t & vbTab & "Papkadagi bar\u00E7a Word, Excel va PowerPoint fayllarini aylantirib, yangi fayl sifatida saqlaydi."
     d("tip_btnBatch") = t
     t = "Finds old letters, Cyrillic letters inside Latin words, wrong look-alike characters and inconsistent apostrophes. Changes nothing."
     t = t & vbTab & "\u041D\u0430\u0445\u043E\u0434\u0438\u0442 \u0441\u0442\u0430\u0440\u044B\u0435 \u0431\u0443\u043A\u0432\u044B, \u043A\u0438\u0440\u0438\u043B\u043B\u0438\u0446\u0443 \u0432\u043D"
@@ -1702,6 +1712,104 @@ Private Sub LangData_14(ByVal d As Object)
     t = t & vbTab & "\u0421\u043B\u043E\u0432\u043E \u0438\u0437 \u0441\u043B\u043E\u0432\u0430\u0440\u044F (exceptions.txt)"
     t = t & vbTab & "Lu\u011Fat s\u00F6zi (exceptions.txt)"
     d("rule_DICT_N2C") = t
+    t = "Convert presentation"
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u0435\u0437\u0435\u043D\u0442\u0430\u0446\u0438\u044E"
+    t = t & vbTab & "Taqdimotni aylantiri\u015F"
+    d("rb_btnConvertAll_PowerPoint") = t
+    t = "Check presentation"
+    t = t & vbTab & "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u043F\u0440\u0435\u0437\u0435\u043D\u0442\u0430\u0446\u0438\u044E"
+    t = t & vbTab & "Taqdimotni tek\u015Firi\u015F"
+    d("rb_btnCheck_PowerPoint") = t
+    t = "Reverts the last conversion (PowerPoint cannot reliably undo macros; a backup copy is also saved)."
+    t = t & vbTab & "\u041E\u0442\u043C\u0435\u043D\u044F\u0435\u0442 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u0435 \u043F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u043D"
+    t = t & "\u0438\u0435 (PowerPoint \u043D\u0435 \u0432\u0441\u0435\u0433\u0434\u0430 \u043C\u043E\u0436\u0435\u0442 \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u043C\u0430\u043A\u0440"
+    t = t & "\u043E\u0441\u044B; \u0440\u0435\u0437\u0435\u0440\u0432\u043D\u0430\u044F \u043A\u043E\u043F\u0438\u044F \u0442\u043E\u0436\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435"
+    t = t & "\u0442\u0441\u044F)."
+    t = t & vbTab & "Oxirgi aylantiri\u015Fni bekor qiladi (PowerPoint makrolarni i\u015Fon\u00E7li bekor qila olmaydi; zaxira nusxa ham saqlanadi)."
+    d("tip_btnUndo_PowerPoint") = t
+    t = "Opens the report of the last run in your web browser. Your file is never changed."
+    t = t & vbTab & "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043E\u0442\u0447\u0451\u0442 \u043E \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u043C \u0437\u0430\u043F\u0443\u0441"
+    t = t & "\u043A\u0435 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435. \u0412\u0430\u0448 \u0444\u0430\u0439\u043B \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F."
+    t = t & vbTab & "Oxirgi i\u015Fga tu\u015Firi\u015F hisobotini brauzerda o\u00E7adi. Sizning faylingiz \u00F6zgarmaydi."
+    d("tip_btnReport_PowerPoint") = t
+    t = """Undo last conversion"" reverts it; a backup copy was saved."
+    t = t & vbTab & "\u00AB\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u043D\u0438\u0435\u00BB \u0432\u0435\u0440\u043D\u0451"
+    t = t & "\u0442 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F; \u0440\u0435\u0437\u0435\u0440\u0432\u043D\u0430\u044F \u043A\u043E\u043F\u0438\u044F \u0441\u043E\u0445\u0440\u0430"
+    t = t & "\u043D\u0435\u043D\u0430."
+    t = t & vbTab & "\u00ABAylantiri\u015Fni bekor qili\u015F\u00BB uni qaytaradi; zaxira nusxa saqlandi."
+    d("msg_ppt_undo_hint") = t
+    t = "PowerPoint: findings are not highlighted. Use the list to go to each one."
+    t = t & vbTab & "PowerPoint: \u043D\u0430\u0445\u043E\u0434\u043A\u0438 \u043D\u0435 \u0432\u044B\u0434\u0435\u043B\u044F\u044E\u0442\u0441\u044F \u0446\u0432\u0435\u0442\u043E\u043C. \u041F\u0435"
+    t = t & "\u0440\u0435\u0445\u043E\u0434\u0438\u0442\u0435 \u043A \u043D\u0438\u043C \u043F\u043E \u0441\u043F\u0438\u0441\u043A\u0443."
+    t = t & vbTab & "PowerPoint: topilganlar rang bilan belgilanmaydi. Ularga r\u00F6yxat orqali \u00F6ting."
+    d("msg_ppt_no_highlight") = t
+    t = "The text is in the speaker notes of this slide."
+    t = t & vbTab & "\u0422\u0435\u043A\u0441\u0442 \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u043A \u044D\u0442\u043E\u043C\u0443 "
+    t = t & "\u0441\u043B\u0430\u0439\u0434\u0443."
+    t = t & vbTab & "Matn \u015Fu slaydning ma\u02BCruza\u00E7i izohlarida."
+    d("msg_in_notes") = t
+    t = "The text is in the slide master / layout:"
+    t = t & vbTab & "\u0422\u0435\u043A\u0441\u0442 \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432 \u043E\u0431\u0440\u0430\u0437\u0446\u0435 \u0441\u043B\u0430\u0439\u0434\u043E\u0432 /"
+    t = t & " \u043C\u0430\u043A\u0435\u0442\u0435:"
+    t = t & vbTab & "Matn slaydlar namunasi / maketida:"
+    d("msg_in_master") = t
+    t = "PowerPoint"
+    t = t & vbTab & "PowerPoint"
+    t = t & vbTab & "PowerPoint"
+    d("set_page_ppt") = t
+    t = "Convert speaker notes"
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u044B\u0432\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0434\u043E\u043A\u043B\u0430\u0434\u0447"
+    t = t & "\u0438\u043A\u0430"
+    t = t & vbTab & "Ma\u02BCruza\u00E7i izohlarini aylantiri\u015F"
+    d("set_p_notes") = t
+    t = "Convert slide masters and layouts"
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u044B\u0432\u0430\u0442\u044C \u043E\u0431\u0440\u0430\u0437\u0446\u044B \u0441\u043B\u0430\u0439\u0434\u043E\u0432 "
+    t = t & "\u0438 \u043C\u0430\u043A\u0435\u0442\u044B"
+    t = t & vbTab & "Slaydlar namunasi va maketlarini aylantiri\u015F"
+    d("set_p_masters") = t
+    t = "Convert SmartArt"
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u044B\u0432\u0430\u0442\u044C SmartArt"
+    t = t & vbTab & "SmartArt elementlarini aylantiri\u015F"
+    d("set_p_smartart") = t
+    t = "Convert chart titles and axis titles"
+    t = t & vbTab & "\u041F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u044B\u0432\u0430\u0442\u044C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0434\u0438\u0430\u0433\u0440"
+    t = t & "\u0430\u043C\u043C \u0438 \u043E\u0441\u0435\u0439"
+    t = t & vbTab & "Diagramma va \u00F6q sarlavhalarini aylantiri\u015F"
+    d("set_p_charts") = t
+    t = "Comments, date and slide-number fields are never changed. Every edit keeps the formatting of the letters."
+    t = t & vbTab & "\u041F\u0440\u0438\u043C\u0435\u0447\u0430\u043D\u0438\u044F, \u043F\u043E\u043B\u044F \u0434\u0430\u0442\u044B \u0438 \u043D\u043E\u043C\u0435\u0440\u0430 \u0441\u043B\u0430\u0439"
+    t = t & "\u0434\u0430 \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u044F\u044E\u0442\u0441\u044F. \u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u0431"
+    t = t & "\u0443\u043A\u0432 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F."
+    t = t & vbTab & "Izohlar, sana va slayd raqami maydonlari \u00F6zgartirilmaydi. Harflarning formatla\u015Fi saqlanadi."
+    d("set_p_note") = t
+    t = "PowerPoint files (.pptx .ppt .pptm)"
+    t = t & vbTab & "\u0424\u0430\u0439\u043B\u044B PowerPoint (.pptx .ppt .pptm)"
+    t = t & vbTab & "PowerPoint fayllari (.pptx .ppt .pptm)"
+    d("batch_ppt") = t
+End Sub
+
+Private Sub LangData_15(ByVal d As Object)
+    Dim t As String
+    t = "Slide"
+    t = t & vbTab & "\u0421\u043B\u0430\u0439\u0434"
+    t = t & vbTab & "Slayd"
+    d("where_slide") = t
+    t = "notes"
+    t = t & vbTab & "\u0437\u0430\u043C\u0435\u0442\u043A\u0438"
+    t = t & vbTab & "izohlar"
+    d("where_notes") = t
+    t = "Slide master"
+    t = t & vbTab & "\u041E\u0431\u0440\u0430\u0437\u0435\u0446 \u0441\u043B\u0430\u0439\u0434\u043E\u0432"
+    t = t & vbTab & "Slaydlar namunasi"
+    d("where_master") = t
+    t = "Layout"
+    t = t & vbTab & "\u041C\u0430\u043A\u0435\u0442"
+    t = t & vbTab & "Maket"
+    d("where_layout") = t
+    t = "PowerPoint comments (not changed)"
+    t = t & vbTab & "\u041F\u0440\u0438\u043C\u0435\u0447\u0430\u043D\u0438\u044F PowerPoint (\u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u044B)"
+    t = t & vbTab & "PowerPoint izohlari (\u00F6zgartirilmadi)"
+    d("rule_SKIP_PPTCOMMENT") = t
 End Sub
 
 Public Sub LangData_Fill(ByVal d As Object)
@@ -1719,4 +1827,5 @@ Public Sub LangData_Fill(ByVal d As Object)
     LangData_12 d
     LangData_13 d
     LangData_14 d
+    LangData_15 d
 End Sub

@@ -1,7 +1,7 @@
 '==============================================================================
-' frmBatch - convert every Word / Excel file in a folder (optionally with
+' frmBatch - convert every Word / Excel / PowerPoint file in a folder (optionally with
 ' subfolders) and save the results as new files. Progress bar + Cancel.
-' Shared form: identical in the Word and the Excel add-in.
+' Shared form: identical in the Word, Excel and PowerPoint add-ins.
 '==============================================================================
 Option Explicit
 
@@ -16,6 +16,7 @@ Private txtOut As MSForms.TextBox
 Private chkSub As MSForms.CheckBox
 Private chkWord As MSForms.CheckBox
 Private chkExcel As MSForms.CheckBox
+Private chkPpt As MSForms.CheckBox
 Private optSuffix As MSForms.OptionButton
 Private optFolder As MSForms.OptionButton
 Private cboDir As MSForms.ComboBox
@@ -59,7 +60,7 @@ Private Sub UserForm_Initialize()
     Dim back As MSForms.Label
     Me.Caption = YA_PRODUCT & " - " & L("rb_btnBatch")
     Me.Width = 528
-    Me.Height = 456
+    Me.Height = 476
 
     AddC "Forms.Label.1", "lblFolder", 6, 8, 500, 14, L("batch_folder")
     Set txtFolder = AddC("Forms.TextBox.1", "txtFolder", 6, 24, 410, 20)
@@ -72,6 +73,8 @@ Private Sub UserForm_Initialize()
     chkWord.Value = CfgBool("Batch", "IncludeWord", True)
     Set chkExcel = AddC("Forms.CheckBox.1", "chkExcel", 6, 92, 250, 18, L("batch_excel"))
     chkExcel.Value = CfgBool("Batch", "IncludeExcel", True)
+    Set chkPpt = AddC("Forms.CheckBox.1", "chkPpt", 6, 112, 250, 18, L("batch_ppt"))
+    chkPpt.Value = CfgBool("Batch", "IncludePowerPoint", True)
 
     AddC "Forms.Label.1", "lblDir", 270, 52, 240, 14, L("set_direction")
     Set cboDir = AddC("Forms.ComboBox.1", "cboDir", 270, 68, 240, 20)
@@ -79,31 +82,31 @@ Private Sub UserForm_Initialize()
     cboDir.AddItem DirName(1): cboDir.AddItem DirName(2): cboDir.AddItem DirName(3): cboDir.AddItem DirName(4)
     cboDir.ListIndex = CurrentDirection() - 1
 
-    Set optSuffix = AddC("Forms.OptionButton.1", "optSuffix", 6, 118, 150, 18, L("batch_opt_suffix"))
+    Set optSuffix = AddC("Forms.OptionButton.1", "optSuffix", 6, 138, 150, 18, L("batch_opt_suffix"))
     optSuffix.GroupName = "out"
-    Set txtSuffix = AddC("Forms.TextBox.1", "txtSuffix", 160, 117, 100, 20)
+    Set txtSuffix = AddC("Forms.TextBox.1", "txtSuffix", 160, 137, 100, 20)
     txtSuffix.Text = CfgGet("Batch", "Suffix", "_yangi")
-    Set optFolder = AddC("Forms.OptionButton.1", "optFolder", 6, 142, 150, 18, L("batch_opt_folder"))
+    Set optFolder = AddC("Forms.OptionButton.1", "optFolder", 6, 162, 150, 18, L("batch_opt_folder"))
     optFolder.GroupName = "out"
-    Set txtOut = AddC("Forms.TextBox.1", "txtOut", 160, 141, 256, 20)
+    Set txtOut = AddC("Forms.TextBox.1", "txtOut", 160, 161, 256, 20)
     txtOut.Text = CfgGet("Batch", "OutputFolder", "")
-    Set btnBrowseOut = AddC("Forms.CommandButton.1", "btnBrowseOut", 422, 140, 88, 22, L("btn_browse"))
+    Set btnBrowseOut = AddC("Forms.CommandButton.1", "btnBrowseOut", 422, 160, 88, 22, L("btn_browse"))
     If LCase$(CfgGet("Batch", "OutputMode", "suffix")) = "folder" Then optFolder.Value = True Else optSuffix.Value = True
 
-    Set chkOverwrite = AddC("Forms.CheckBox.1", "chkOverwrite", 6, 168, 504, 18, L("batch_overwrite"))
+    Set chkOverwrite = AddC("Forms.CheckBox.1", "chkOverwrite", 6, 188, 504, 18, L("batch_overwrite"))
     chkOverwrite.Value = False
 
-    Set lblProgress = AddC("Forms.Label.1", "lblProgress", 6, 194, 504, 14, "")
-    Set back = AddC("Forms.Label.1", "lblBarBack", 6, 212, 504, 12)
+    Set lblProgress = AddC("Forms.Label.1", "lblProgress", 6, 214, 504, 14, "")
+    Set back = AddC("Forms.Label.1", "lblBarBack", 6, 232, 504, 12)
     back.BackColor = &HE0E0E0
     back.SpecialEffect = 2      ' fmSpecialEffectSunken
-    Set lblBar = AddC("Forms.Label.1", "lblBar", 6, 212, 0, 12)
+    Set lblBar = AddC("Forms.Label.1", "lblBar", 6, 232, 0, 12)
     lblBar.BackColor = &HC07000
-    Set lstLog = AddC("Forms.ListBox.1", "lstLog", 6, 232, 504, 150)
+    Set lstLog = AddC("Forms.ListBox.1", "lstLog", 6, 252, 504, 150)
 
-    Set btnStart = AddC("Forms.CommandButton.1", "btnStart", 310, 392, 96, 24, L("batch_start"))
+    Set btnStart = AddC("Forms.CommandButton.1", "btnStart", 310, 412, 96, 24, L("batch_start"))
     btnStart.Default = True
-    Set btnCancel = AddC("Forms.CommandButton.1", "btnCancel", 414, 392, 96, 24, L("btn_close"))
+    Set btnCancel = AddC("Forms.CommandButton.1", "btnCancel", 414, 412, 96, 24, L("btn_close"))
 End Sub
 
 Private Sub btnBrowse_Click()
@@ -131,7 +134,7 @@ End Sub
 
 Private Sub SetInputsEnabled(ByVal en As Boolean)
     txtFolder.Enabled = en: btnBrowse.Enabled = en: chkSub.Enabled = en
-    chkWord.Enabled = en: chkExcel.Enabled = en: cboDir.Enabled = en
+    chkWord.Enabled = en: chkExcel.Enabled = en: chkPpt.Enabled = en: cboDir.Enabled = en
     optSuffix.Enabled = en: optFolder.Enabled = en: txtSuffix.Enabled = en
     txtOut.Enabled = en: btnBrowseOut.Enabled = en: chkOverwrite.Enabled = en
     btnStart.Enabled = en
@@ -148,7 +151,7 @@ Private Sub btnStart_Click()
         MsgBox L("batch_badout"), vbExclamation, YA_PRODUCT
         Exit Sub
     End If
-    If Not chkWord.Value And Not chkExcel.Value Then Exit Sub
+    If Not chkWord.Value And Not chkExcel.Value And Not chkPpt.Value Then Exit Sub
     outMode = IIf(optFolder.Value, "folder", "suffix")
 
     ' remember choices
@@ -156,6 +159,7 @@ Private Sub btnStart_Click()
     CfgSet "Batch", "IncludeSubfolders", IIf(chkSub.Value, "1", "0")
     CfgSet "Batch", "IncludeWord", IIf(chkWord.Value, "1", "0")
     CfgSet "Batch", "IncludeExcel", IIf(chkExcel.Value, "1", "0")
+    CfgSet "Batch", "IncludePowerPoint", IIf(chkPpt.Value, "1", "0")
     CfgSet "Batch", "OutputMode", outMode
     CfgSet "Batch", "Suffix", Trim$(txtSuffix.Text)
     CfgSet "Batch", "OutputFolder", Trim$(txtOut.Text)
@@ -167,7 +171,7 @@ Private Sub btnStart_Click()
     SetInputsEnabled False
     btnCancel.Caption = L("btn_cancel")
     lstLog.Clear
-    okCount = Batch_Run(Me, folder, chkSub.Value, chkWord.Value, chkExcel.Value, cboDir.ListIndex + 1, _
+    okCount = Batch_Run(Me, folder, chkSub.Value, chkWord.Value, chkExcel.Value, chkPpt.Value, cboDir.ListIndex + 1, _
                         outMode, Trim$(txtSuffix.Text), Trim$(txtOut.Text), chkOverwrite.Value)
     mRunning = False
     lblBar.Width = 504

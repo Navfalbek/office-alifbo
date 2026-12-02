@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-  Integration test: converts tests\samples\sample.docx / sample.xlsx through the
+  Integration test: converts tests\samples\sample.docx / .xlsx / .pptx through the
   BUILT add-ins (dist\) and checks, independently of the add-ins' own
   verification, that
     * the structure is identical (counts, field codes, formulas, merges, ...)
@@ -9,7 +9,7 @@
   Also runs "Check" on check.docx. Prints PASS/FAIL per check.
   Run tests\make-samples.ps1 first. Needs no special Office settings.
 #>
-param([switch]$SkipWord, [switch]$SkipExcel)
+param([switch]$SkipWord, [switch]$SkipExcel, [switch]$SkipPowerPoint)
 $ErrorActionPreference = 'Stop'
 # Excel parses number formats in the caller's culture: use en-US
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('en-US')
@@ -271,6 +271,140 @@ $z = [IO.Compression.ZipFile]::OpenRead($outX); $sr = New-Object IO.StreamReader
 $f1 = [regex]::Match($xml, '<formula1>(.*?)</formula1>').Groups[1].Value
 Check 'Excel validation list stored with commas (xml)' ($f1 -ceq ('"' + (U 'To\u015Fkent,Samarqand,Buxoro,Q\u00F6qon') + '"')) $f1
 
+}
+# ============================================================== POWERPOINT
+if (-not $SkipPowerPoint) {
+# a PowerPoint that was just quit (previous script) may need a few seconds to exit
+for ($wi = 0; $wi -lt 60 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $wi++) { Start-Sleep -Milliseconds 250 }
+if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { throw 'Close PowerPoint first (it runs only once; this test quits it), or use -SkipPowerPoint.' }
+$inP = Join-Path $samples 'sample.pptx'
+$outP = Join-Path $outDir 'sample_yangi.pptx'
+$kirP = Join-Path $outDir 'sample_kirill.pptx'
+$revP = Join-Path $outDir 'sample_review.pptx'
+foreach ($f in $outP, $kirP, $revP) { if (Test-Path $f) { Remove-Item $f -Force } }
+# the built project as a presentation (build\tmp): opening it does not register an add-in
+$pptm = Join-Path $root 'build\tmp\YangiAlifbo_pp.pptm'
+$im = [Reflection.BindingFlags]::InvokeMethod
+$gpf = [Reflection.BindingFlags]::GetProperty
+$pp = New-Object -ComObject PowerPoint.Application
+function PRun([string]$macro, [object[]]$a) { [string][System.__ComObject].InvokeMember('Run', $im, $null, $pp, ([object[]](@("YangiAlifbo_pp.pptm!modPptMain.$macro") + $a))) }
+function POpen([string]$p) { [System.__ComObject].InvokeMember('Open', $im, $null, $pp.Presentations, @([string]$p, -1, 0, 0)) }
+function Get-PProp($o, [string]$n) { [System.__ComObject].InvokeMember($n, $gpf, $null, $o, $null) }
+function PptShapeText($shp) {
+    $t = ''
+    if ($shp.Type -eq 6) { foreach ($g in $shp.GroupItems) { $t += (PptShapeText $g) }; return $t }
+    if ((Get-PProp $shp 'HasTable') -eq -1) {
+        $tb = $shp.Table
+        for ($r = 1; $r -le $tb.Rows.Count; $r++) { for ($c = 1; $c -le $tb.Columns.Count; $c++) { $t += $tb.Cell($r, $c).Shape.TextFrame2.TextRange.Text + "`n" } }
+        return $t
+    }
+    if ((Get-PProp $shp 'HasSmartArt') -eq -1) {
+        $nodes = [System.__ComObject].InvokeMember('AllNodes', $gpf, $null, (Get-PProp $shp 'SmartArt'), $null)
+        $cnt = [System.__ComObject].InvokeMember('Count', $gpf, $null, $nodes, $null)
+        for ($i = 1; $i -le $cnt; $i++) { $t += ([System.__ComObject].InvokeMember('Item', [Reflection.BindingFlags]::InvokeMethod, $null, $nodes, @($i))).TextFrame2.TextRange.Text + "`n" }
+        return $t
+    }
+    if ((Get-PProp $shp 'HasTextFrame') -eq -1) { if ($shp.TextFrame2.HasText -eq -1) { $t += $shp.TextFrame2.TextRange.Text + "`n" } }
+    return $t
+}
+function PptAllText($pres) {
+    $t = ''
+    foreach ($s in $pres.Slides) {
+        foreach ($shp in $s.Shapes) { $t += PptShapeText $shp }
+        foreach ($shp in $s.NotesPage.Shapes) { $t += PptShapeText $shp }
+    }
+    foreach ($shp in $pres.SlideMaster.Shapes) { $t += PptShapeText $shp }
+    return $t
+}
+function PptFacts($pres) {
+    $f = [ordered]@{}
+    $f.slides = $pres.Slides.Count
+    foreach ($s in $pres.Slides) {
+        $k = "slide$($s.SlideIndex)"
+        $f["$k.shapes"] = (@($s.Shapes | ForEach-Object { $_.Name + ':' + $_.Type }) -join '|')
+        $f["$k.links"] = (@($s.Hyperlinks | ForEach-Object { $_.Address }) -join '|')
+        $f["$k.comments"] = $s.Comments.Count
+        $f["$k.notes"] = $s.NotesPage.Shapes.Count
+    }
+    $f.master = (@($pres.SlideMaster.Shapes | ForEach-Object { $_.Name }) -join '|')
+    $f.layouts = $pres.SlideMaster.CustomLayouts.Count
+    return $f
+}
+function SubTitle($pres) { return $pres.Slides.Item(1).Shapes.Placeholders.Item(2).TextFrame2.TextRange }
+try {
+    $proj = POpen $pptm
+    # ---- Old Latin -> New
+    $res = PRun 'YA_API_BatchConvertFile' @([string]$inP, [string]$outP, 1)
+    Write-Host "PowerPoint convert: $res"
+    Check 'PowerPoint: conversion result OK' ($res -like 'OK|*') $res
+    $p0 = POpen $inP; $p1 = POpen $outP
+    $f0 = PptFacts $p0; $f1 = PptFacts $p1
+    foreach ($k in $f0.Keys) { Check "PowerPoint structure: $k" ($f0[$k] -eq $f1[$k]) "before=$($f0[$k]) after=$($f1[$k])" }
+    $t1 = PptAllText $p1
+    foreach ($e in @(
+        '\u00D6zbekiston Respublikasi Davlat statistika q\u00F6mitasi',
+        'To\u015Fkent \u015Fahri - poytaxt.',
+        'Ikkin\u00E7i bob: \u00E7oy va \u00E7orva\u00E7ilik',
+        'Birin\u00E7i band: \u015Fahar',
+        'Ikkin\u00E7i band: \u00C7ir\u00E7iq',
+        '\u015Eahar', 'To\u015Fkent',
+        'Guruh: \u015Fahar', 'Guruh: \u00E7oy',
+        '\u015Eahar sayti',
+        'Izoh: tek\u015Firi\u015F kerak, \u00E7oy',
+        '\u015Eahar statistikasi',
+        '\u015Eahar markazi', '\u00C7oyxona',
+        '\u015Eahar logotipi')) {
+        Check "PowerPoint text: $e" (Has $t1 (U $e))
+    }
+    foreach ($e in @('Fish and chips shop', 'Chicago, ChatGPT, SH-102, shahar@stat.uz, www.choy.uz')) {
+        Check "PowerPoint unchanged: $e" (Has $t1 $e)
+    }
+    $st = SubTitle $p1
+    Check 'PowerPoint format: T italic' ($st.Characters(1, 1).Font.Italic -eq -1)
+    Check 'PowerPoint format: s-cedilla bold (was "sh")' ($st.Characters(3, 1).Font.Bold -eq -1)
+    Check 'PowerPoint format: k plain' ($st.Characters(4, 1).Font.Bold -eq 0)
+    $p0.Close(); $p1.Close()
+
+    # ---- Check (nothing changed)
+    $res = PRun 'YA_API_CheckFile' @([string]$inP)
+    Write-Host "PowerPoint check: $res"
+    Check 'PowerPoint check finds CHK:OLD' ($res -like 'OK|*CHK:OLD=*') $res
+
+    # ---- New Latin -> Cyrillic
+    $res = PRun 'YA_API_BatchConvertFile' @([string]$outP, [string]$kirP, 4)
+    Write-Host "PowerPoint to Cyrillic: $res"
+    Check 'PowerPoint N2C: conversion result OK' ($res -like 'OK|*') $res
+    $p1 = POpen $outP; $p2 = POpen $kirP
+    $f1 = PptFacts $p1; $f2 = PptFacts $p2
+    foreach ($k in $f1.Keys) { Check "PowerPoint N2C structure: $k" ($f1[$k] -eq $f2[$k]) "before=$($f1[$k]) after=$($f2[$k])" }
+    $t2 = PptAllText $p2
+    foreach ($e in @(
+        '\u040E\u0437\u0431\u0435\u043A\u0438\u0441\u0442\u043E\u043D \u0420\u0435\u0441\u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0441\u0438 \u0414\u0430\u0432\u043B\u0430\u0442 \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430 \u049B\u045E\u043C\u0438\u0442\u0430\u0441\u0438',
+        '\u0422\u043E\u0448\u043A\u0435\u043D\u0442 \u0448\u0430\u04B3\u0440\u0438',
+        '\u0427\u0438\u0440\u0447\u0438\u049B')) {
+        Check "PowerPoint N2C text: $e" (Has $t2 (U $e))
+    }
+    foreach ($e in @('Fish and chips shop', 'Chicago, ChatGPT, SH-102, shahar@stat.uz, www.choy.uz')) {
+        Check "PowerPoint N2C stays Latin: $e" (Has $t2 $e)
+    }
+    $st = SubTitle $p2
+    Check 'PowerPoint N2C format: first letter italic' ($st.Characters(1, 1).Font.Italic -eq -1)
+    Check 'PowerPoint N2C format: sh-letter bold' ($st.Characters(3, 1).Font.Bold -eq -1)
+    $p1.Close(); $p2.Close()
+
+    # ---- Review: convert, then accept every ambiguous item
+    $res = PRun 'YA_API_ConvertAndReviewAll' @([string]$inP, [string]$revP, 1)
+    Write-Host "PowerPoint review-all: $res"
+    Check 'PowerPoint review: result OK and items applied' (($res -like 'OK|*') -and ([int]($res -split '\|')[2] -ge 1)) $res
+    $p0 = POpen $inP; $p3 = POpen $revP
+    $f0 = PptFacts $p0; $f3 = PptFacts $p3
+    foreach ($k in $f0.Keys) { Check "PowerPoint review structure: $k" ($f0[$k] -eq $f3[$k]) "before=$($f0[$k]) after=$($f3[$k])" }
+    $t3 = PptAllText $p3
+    Check 'PowerPoint review: foreign words converted on request' (Has $t3 (U '\u00C7icago, \u00C7atGPT'))
+    Check 'PowerPoint review: normal conversion still there' (Has $t3 (U 'To\u015Fkent \u015Fahri'))
+    $p0.Close(); $p3.Close()
+    $proj.Close()
+} finally { [void][System.__ComObject].InvokeMember('Quit', $im, $null, $pp, @()) }
 }
 Write-Host ''
 Write-Host "Integration: $script:pass passed, $script:fail failed" -ForegroundColor $(if ($script:fail -eq 0) { 'Green' } else { 'Red' })

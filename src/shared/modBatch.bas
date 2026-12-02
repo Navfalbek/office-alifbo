@@ -1,20 +1,23 @@
 Attribute VB_Name = "modBatch"
 '==============================================================================
-' modBatch - "Batch convert folder" for .docx/.doc/.docm and .xlsx/.xls/.xlsm.
+' modBatch - "Batch convert folder" for .docx/.doc/.docm, .xlsx/.xls/.xlsm
+' and .pptx/.ppt/.pptm.
 '
 ' Files of the host's own type are converted in this Office instance. Files
-' of the other type are converted by starting the other Office application
-' in the background and calling the other add-in's YA_API_BatchConvertFile.
+' of another type are converted by starting that Office application in the
+' background and calling its add-in's YA_API_BatchConvertFile.
 '
 ' Originals are never overwritten unless the user explicitly chooses it
 ' (and then a backup is made first when Backup.BatchBackup = 1).
 '
-' Shared module: identical in the Word and the Excel add-in.
+' Shared module: identical in the Word, Excel and PowerPoint add-ins.
 '==============================================================================
 Option Explicit
 
 Private mXl As Object
 Private mWd As Object
+Private mPp As Object
+Private mPpOwned As Boolean          ' PowerPoint was started by us (it is single-instance)
 
 Public Sub Batch_Show()
     Dim f As frmBatch
@@ -35,17 +38,34 @@ Public Function IsExcelExt(ByVal ext As String) As Boolean
     End Select
 End Function
 
+Public Function IsPptExt(ByVal ext As String) As Boolean
+    Select Case LCase$(ext)
+        Case "pptx", "ppt", "pptm": IsPptExt = True
+    End Select
+End Function
+
+' Office application for a file extension ("" = not supported)
+Private Function AppForExt(ByVal ext As String) As String
+    If IsWordExt(ext) Then
+        AppForExt = "Word"
+    ElseIf IsExcelExt(ext) Then
+        AppForExt = "Excel"
+    ElseIf IsPptExt(ext) Then
+        AppForExt = "PowerPoint"
+    End If
+End Function
+
 ' Runs the batch. frm must expose CancelRequested, BatchProgress, BatchLog.
 ' Returns the number of files converted successfully.
 Public Function Batch_Run(ByVal frm As Object, ByVal folder As String, ByVal subfolders As Boolean, _
-                          ByVal incWord As Boolean, ByVal incExcel As Boolean, ByVal dirn As Long, _
+                          ByVal incWord As Boolean, ByVal incExcel As Boolean, ByVal incPpt As Boolean, ByVal dirn As Long, _
                           ByVal outMode As String, ByVal suffix As String, ByVal outFolder As String, _
                           ByVal overwrite As Boolean) As Long
     Dim files As Collection, f As Variant, i As Long, total As Long, outPath As String
-    Dim res As String, parts() As String, ext As String, okCount As Long, msg As String, bak As String
+    Dim res As String, parts() As String, ext As String, okCount As Long, msg As String, bak As String, app As String
 
     Set files = New Collection
-    CollectFiles folder, subfolders, incWord, incExcel, outMode, suffix, outFolder, files
+    CollectFiles folder, subfolders, incWord, incExcel, incPpt, outMode, suffix, outFolder, files
     total = files.Count
     Rep_Begin L("rep_batch_title"), folder, dirn
     If total = 0 Then
@@ -74,11 +94,8 @@ Public Function Batch_Run(ByVal frm As Object, ByVal folder As String, ByVal sub
             On Error GoTo 0
         End If
         If Len(res) = 0 Then
-            If IsWordExt(ext) Then
-                If Host_Name() = "Word" Then res = Host_BatchConvertFile(CStr(f), outPath, dirn) Else res = CrossApp_Convert("Word", CStr(f), outPath, dirn)
-            Else
-                If Host_Name() = "Excel" Then res = Host_BatchConvertFile(CStr(f), outPath, dirn) Else res = CrossApp_Convert("Excel", CStr(f), outPath, dirn)
-            End If
+            app = AppForExt(ext)
+            If app = Host_Name() Then res = Host_BatchConvertFile(CStr(f), outPath, dirn) Else res = CrossApp_Convert(app, CStr(f), outPath, dirn)
         End If
         parts = Split(res & "|||", "|")
         msg = parts(3)
@@ -97,7 +114,7 @@ Public Function Batch_Run(ByVal frm As Object, ByVal folder As String, ByVal sub
 End Function
 
 Private Sub CollectFiles(ByVal folder As String, ByVal subfolders As Boolean, ByVal incWord As Boolean, _
-                         ByVal incExcel As Boolean, ByVal outMode As String, ByVal suffix As String, _
+                         ByVal incExcel As Boolean, ByVal incPpt As Boolean, ByVal outMode As String, ByVal suffix As String, _
                          ByVal outFolder As String, ByVal files As Collection)
     Dim fo As Object, fi As Object, sf As Object, ext As String, base As String
     If Not FolderExists(folder) Then Exit Sub
@@ -111,13 +128,13 @@ Private Sub CollectFiles(ByVal folder As String, ByVal subfolders As Boolean, By
         If Left$(fi.Name, 2) = "~$" Then
         ElseIf InStr(1, base, "_backup_", vbTextCompare) > 0 Then
         ElseIf LCase$(outMode) <> "folder" And Len(suffix) > 0 And LCase$(Right$(base, Len(suffix))) = LCase$(suffix) Then
-        ElseIf (incWord And IsWordExt(ext)) Or (incExcel And IsExcelExt(ext)) Then
+        ElseIf (incWord And IsWordExt(ext)) Or (incExcel And IsExcelExt(ext)) Or (incPpt And IsPptExt(ext)) Then
             files.Add fi.Path
         End If
     Next fi
     If subfolders Then
         For Each sf In fo.SubFolders
-            CollectFiles sf.Path, True, incWord, incExcel, outMode, suffix, outFolder, files
+            CollectFiles sf.Path, True, incWord, incExcel, incPpt, outMode, suffix, outFolder, files
         Next sf
     End If
 End Sub
@@ -139,12 +156,33 @@ Private Function OutputPathFor(ByVal f As String, ByVal root As String, ByVal ou
 End Function
 
 '------------------------------------------------------------------------------
-' The other Office application (started on demand, hidden)
+' The other Office applications (started on demand, hidden)
 '------------------------------------------------------------------------------
 Public Function CrossApp_Convert(ByVal appName As String, ByVal inPath As String, ByVal outPath As String, ByVal dirn As Long) As String
-    Dim addin As String
+    Dim addin As String, ai As Object
     On Error GoTo EH
-    If appName = "Excel" Then
+    If appName = "PowerPoint" Then
+        If mPp Is Nothing Then
+            addin = CfgGet("Paths", "PowerPointAddin", "")
+            If Len(addin) = 0 Then addin = ExpandEnv("%APPDATA%") & "\Microsoft\AddIns\YangiAlifbo.ppam"
+            If Not FileExists(addin) Then Err.Raise vbObjectError + 1003, , LF("batch_no_addin", addin)
+            ' PowerPoint runs only once: reuse a running instance, never quit it
+            mPpOwned = False
+            On Error Resume Next
+            Set mPp = GetObject(, "PowerPoint.Application")
+            On Error GoTo EH
+            If mPp Is Nothing Then
+                Set mPp = CreateObject("PowerPoint.Application")
+                mPpOwned = True
+            End If
+            On Error Resume Next
+            Set ai = mPp.AddIns("YangiAlifbo")
+            On Error GoTo EH
+            If ai Is Nothing Then Set ai = mPp.AddIns.Add(addin)
+            If Not ai.Loaded Then ai.Loaded = -1
+        End If
+        CrossApp_Convert = mPp.Run("YangiAlifbo.ppam!modPptMain.YA_API_BatchConvertFile", inPath, outPath, dirn)
+    ElseIf appName = "Excel" Then
         If mXl Is Nothing Then
             addin = CfgGet("Paths", "ExcelAddin", "")
             If Len(addin) = 0 Then addin = ExpandEnv("%APPDATA%") & "\Microsoft\AddIns\YangiAlifbo.xlam"
@@ -188,5 +226,9 @@ Public Sub CrossApp_Shutdown()
     If Not mWd Is Nothing Then
         mWd.Quit 0
         Set mWd = Nothing
+    End If
+    If Not mPp Is Nothing Then
+        If mPpOwned And mPp.Presentations.Count = 0 Then mPp.Quit
+        Set mPp = Nothing
     End If
 End Sub

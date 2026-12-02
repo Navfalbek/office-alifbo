@@ -2,11 +2,11 @@
 .SYNOPSIS
   Removes the Yangi Alifbo add-ins of the current user.
   -RemoveSettings also deletes %APPDATA%\YangiAlifbo (settings, mapping, exceptions).
-  Close Word and Excel before running.
+  Close Word, Excel and PowerPoint before running.
 #>
 param([switch]$RemoveSettings)
 $ErrorActionPreference = 'Stop'
-if (Get-Process WINWORD, EXCEL -ErrorAction SilentlyContinue) { throw 'Close Word and Excel first.' }
+if (Get-Process WINWORD, EXCEL, POWERPNT -ErrorAction SilentlyContinue) { throw 'Close Word, Excel and PowerPoint first.' }
 
 # Excel: unregister, then delete
 $xlam = Join-Path $env:APPDATA 'Microsoft\AddIns\YangiAlifbo.xlam'
@@ -28,6 +28,14 @@ foreach ($ver in '16.0', '15.0') {
     }
 }
 if (Test-Path $xlam) { Remove-Item $xlam -Force; Write-Host "removed $xlam" }
+
+# PowerPoint: unregister, then delete
+foreach ($ver in '16.0', '15.0') {
+    $key = "HKCU:\Software\Microsoft\Office\$ver\PowerPoint\AddIns\YangiAlifbo"
+    if (Test-Path $key) { Remove-Item $key -Recurse -Force }
+}
+$ppam = Join-Path $env:APPDATA 'Microsoft\AddIns\YangiAlifbo.ppam'
+if (Test-Path $ppam) { Remove-Item $ppam -Force; Write-Host "removed $ppam" }
 
 # Word
 $dotm = Join-Path $env:APPDATA 'Microsoft\Word\STARTUP\YangiAlifbo.dotm'

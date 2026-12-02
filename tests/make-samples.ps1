@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Creates tests\samples\sample.docx and tests\samples\sample.xlsx: documents in
   old Uzbek Latin that exercise every document-safety rule (styles, sections,
@@ -7,8 +7,12 @@
   hyperlinks, inline shapes, content controls, equations, bookmarks, hidden text,
   language tags; formulas, rich text, merged cells, protected sheet, chart,
   notes, pivot table, ListObject, validation list, header codes, names).
-  Also tests\samples\check.docx with homoglyphs / look-alikes for "Check".
+  Also tests\samples\check.docx with homoglyphs / look-alikes for "Check", and
+  tests\samples\sample.pptx (title / subtitle with mixed formatting, bullets,
+  table, group, hyperlink, notes, footer + slide number, SmartArt, master text,
+  comment, foreign words).
 #>
+param([switch]$SkipWord, [switch]$SkipExcel, [switch]$SkipPowerPoint)
 $ErrorActionPreference = 'Stop'
 # Excel parses number formats in the caller's culture: use en-US
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('en-US')
@@ -18,6 +22,7 @@ function U([string]$s) { [regex]::Replace($s, '\\u([0-9A-Fa-f]{4})', { param($m)
 function Invoke-Com($o, [string]$n, [object[]]$a) { [System.__ComObject].InvokeMember($n, [Reflection.BindingFlags]::InvokeMethod, $null, $o, $a) }
 
 # ============================================================== Word
+if (-not $SkipWord) {
 $w = New-Object -ComObject Word.Application
 $w.Visible = $false
 $w.DisplayAlerts = 0
@@ -143,8 +148,10 @@ try {
     $d.Close([ref]0)
     Write-Host "created $out"
 } finally { $w.Quit([ref]0) }
+}
 
 # ============================================================== Excel
+if (-not $SkipExcel) {
 $x = New-Object -ComObject Excel.Application
 $x.Visible = $false
 $x.DisplayAlerts = $false
@@ -213,3 +220,86 @@ try {
     $wb.Close($false)
     Write-Host "created $out"
 } finally { $x.Quit() }
+}
+
+# ============================================================== PowerPoint
+if (-not $SkipPowerPoint) {
+# a PowerPoint that was just quit (previous script) may need a few seconds to exit
+for ($wi = 0; $wi -lt 60 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $wi++) { Start-Sleep -Milliseconds 250 }
+if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { throw 'Close PowerPoint first (it runs only once; this script quits it).' }
+$pp = New-Object -ComObject PowerPoint.Application
+try {
+    $pp.Visible = -1                                   # SmartArt layouts need a visible PowerPoint
+    $pres = $pp.Presentations.Add(-1)
+    # 1: title slide, subtitle with mixed formatting ("To" italic, "sh" bold)
+    $s1 = $pres.Slides.Add(1, 1)
+    $s1.Shapes.Placeholders.Item(1).TextFrame.TextRange.Text = "O'zbekiston Respublikasi Davlat statistika qo'mitasi"
+    $st = $s1.Shapes.Placeholders.Item(2).TextFrame2.TextRange
+    $st.Text = 'Toshkent shahri - poytaxt.'
+    $st.Characters(1, 2).Font.Italic = -1
+    $st.Characters(3, 2).Font.Bold = -1
+    # 2: bullets, table, group, hyperlink, foreign words, notes, footer, comment
+    $s2 = $pres.Slides.Add(2, 2)
+    $s2.Shapes.Placeholders.Item(1).TextFrame.TextRange.Text = 'Ikkinchi bob: choy va chorvachilik'
+    $s2.Shapes.Placeholders.Item(2).TextFrame.TextRange.Text = "Birinchi band: shahar`rIkkinchi band: Chirchiq"
+    $tb = $s2.Shapes.AddTable(2, 2, 400, 300, 300, 80).Table
+    $tb.Cell(1, 1).Shape.TextFrame.TextRange.Text = 'Shahar'
+    $tb.Cell(1, 2).Shape.TextFrame.TextRange.Text = 'Soni'
+    $tb.Cell(2, 1).Shape.TextFrame.TextRange.Text = 'Toshkent'
+    $tb.Cell(2, 2).Shape.TextFrame.TextRange.Text = '10'
+    $e1 = $s2.Shapes.AddTextbox(1, 20, 400, 150, 30); $e1.TextFrame.TextRange.Text = 'Guruh: shahar'
+    $e2 = $s2.Shapes.AddTextbox(1, 180, 400, 150, 30); $e2.TextFrame.TextRange.Text = 'Guruh: choy'
+    [void]$s2.Shapes.Range([object[]]@($e1.Name, $e2.Name)).Group()
+    $hl = $s2.Shapes.AddTextbox(1, 20, 440, 200, 30)
+    $hl.TextFrame.TextRange.Text = 'Shahar sayti'
+    $hl.TextFrame.TextRange.ActionSettings.Item(1).Hyperlink.Address = 'http://www.shahar.uz/choy'
+    $f1 = $s2.Shapes.AddTextbox(1, 20, 470, 600, 30); $f1.TextFrame.TextRange.Text = 'Fish and chips shop'
+    $f2 = $s2.Shapes.AddTextbox(1, 20, 500, 600, 30); $f2.TextFrame.TextRange.Text = 'Chicago, ChatGPT, SH-102, shahar@stat.uz, www.choy.uz'
+    $s2.NotesPage.Shapes.Placeholders.Item(2).TextFrame.TextRange.Text = 'Izoh: tekshirish kerak, choy'
+    $s2.HeadersFooters.Footer.Visible = -1
+    $s2.HeadersFooters.Footer.Text = 'Shahar statistikasi'
+    $s2.HeadersFooters.SlideNumber.Visible = -1
+    try { [void]$s2.Comments.Add(10, 10, 'Test', 'T', 'Sharh: choy') } catch { Write-Warning "comment: $($_.Exception.Message)" }
+    # 3: SmartArt
+    $s3 = $pres.Slides.Add(3, 12)
+    try {
+    $gpf = [Reflection.BindingFlags]::GetProperty
+    $lays = [System.__ComObject].InvokeMember('SmartArtLayouts', $gpf, $null, $pp, $null)
+    $lay = [System.__ComObject].InvokeMember('Item', [Reflection.BindingFlags]::InvokeMethod, $null, $lays, @(1))
+    $sa = Invoke-Com $s3.Shapes 'AddSmartArt' @($lay, 50, 50, 500, 200)
+    $sa.SmartArt.AllNodes.Item(1).TextFrame2.TextRange.Text = 'Shahar markazi'
+    $sa.SmartArt.AllNodes.Item(2).TextFrame2.TextRange.Text = 'Choyxona'
+    } catch { Write-Warning "SmartArt not added: $($_.Exception.Message)" }
+    # slide master: text of the template
+    $mt = $pres.SlideMaster.Shapes.AddTextbox(1, 10, 10, 200, 30)
+    $mt.TextFrame.TextRange.Text = 'Shahar logotipi'
+
+    # language tags: the text is Uzbek (Latin), one English line
+    function Set-UzTag($shp) {
+        try {
+            if ($shp.Type -eq 6 -or $shp.HasSmartArt -eq -1) { foreach ($g in $shp.GroupItems) { Set-UzTag $g }; return }
+            if ($shp.HasTable -eq -1) {
+                $tb = $shp.Table
+                for ($r = 1; $r -le $tb.Rows.Count; $r++) { for ($c = 1; $c -le $tb.Columns.Count; $c++) { $tb.Cell($r, $c).Shape.TextFrame2.TextRange.LanguageID = 1091 } }
+                return
+            }
+            if ($shp.HasTextFrame -eq -1) { $shp.TextFrame2.TextRange.LanguageID = 1091 }
+        } catch { }
+    }
+    foreach ($sl in $pres.Slides) {
+        foreach ($shp in $sl.Shapes) { Set-UzTag $shp }
+        foreach ($shp in $sl.NotesPage.Shapes) { Set-UzTag $shp }
+    }
+    foreach ($shp in $pres.SlideMaster.Shapes) { Set-UzTag $shp }
+    $f1.TextFrame2.TextRange.LanguageID = 1033
+
+    $out = Join-Path $dir 'sample.pptx'
+    if (Test-Path $out) { Remove-Item $out -Force }
+    [void](Invoke-Com $pres 'SaveAs' @([string]$out, 24))
+    $pres.Close()
+    Write-Host "created $out"
+} finally {
+    $pp.Quit(); $pp = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+    for ($i = 0; $i -lt 40 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+}
+}

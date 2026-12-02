@@ -1,8 +1,8 @@
-# Yangi Alifbo — Word va Excel uchun yangi oʻzbek lotin alifbosi qoʻshimchasi
+# Yangi Alifbo — Word, Excel va PowerPoint uchun yangi oʻzbek lotin alifbosi qoʻshimchasi
 
 **[Özbekça](#özbekça)** · **[English](#english)**
 
-Word (`YangiAlifbo.dotm`) va Excel (`YangiAlifbo.xlam`) uchun qoʻshimchalar: eski lotin
+Word (`YangiAlifbo.dotm`), Excel (`YangiAlifbo.xlam`) va PowerPoint (`YangiAlifbo.ppam`) uchun qoʻshimchalar: eski lotin
 yoki kirill yozuvidagi hujjatlarni **2026-yil 21-oktyabrdagi ÖRQ-1184-son Qonun**
 boʻyicha yangilangan alifboga oʻtkazadi — **formatlash, tuzilma va formulalarga
 tegmasdan**.
@@ -31,6 +31,9 @@ tegmasdan**.
 - Excel: faqat matnli kataklar (formulalarga **heç qaçon** tegmaydi), boy matnli kataklar
   `Characters()` orqali, izohlar (notes), şakllar, diagramma sarlavhalari, kolontitullar,
   maʼlumotlarni tekşiriş röyxatlari, xohişga köra varaq nomlari.
+- PowerPoint: slaydlar, guruhlar, jadvallar, SmartArt, diagramma sarlavhalari, spiker
+  izohlari (notes), namuna slaydlar va maketlar (master/layout). Slayd raqami va sana
+  maydonlariga tegmaydi.
 - Tekşiriş: qolgan eski harflar, lotin söz içidagi kirill harflari (masalan kirillça `о`),
   notöğri öxşaş belgilar (`Ș` U+0218, `ı`, birikuvçi belgilar), har xil apostroflar,
   noaniq sözlar. Bir tugma bilan tuzatiş, vaqtinçalik belgilaş, natijalar röyxati.
@@ -41,20 +44,20 @@ tegmasdan**.
 
 ### Örnatiş
 
-1. Word va Excelni yoping.
+1. Word, Excel va PowerPointni yoping.
 2. PowerShell'da:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File install.ps1
    ```
 
-3. Word/Excelni oçing — lentada **Yangi alifbo** yorliği paydo böladi.
+3. Word/Excel/PowerPointni oçing — lentada **Yangi alifbo** yorliği paydo böladi.
 
 Öçiriş: `uninstall.ps1` (`-RemoveSettings` — sozlamalarni ham öçiradi).
 
 ### Makro xavfsizligi
 
-- `install.ps1` fayllarni Word **STARTUP** va Excel **AddIns** papkalariga nusxalaydi. Bu
+- `install.ps1` fayllarni Word **STARTUP** va Excel/PowerPoint **AddIns** papkalariga nusxalaydi. Bu
   papkalar Office'da standart **işonçli joylar** (Trusted Locations) hisoblanadi, şuning
   uçun makrolar ogohlantiriş'siz işlaydi. Skript faylga internetdan kelgan belgisini ham
   olib taşlaydi (`Unblock-File`).
@@ -77,6 +80,8 @@ tegmasdan**.
 - **Excel**: makrolarni Excel bekor qila olmaydi, şuning uçun aylantirişdan oldin **har doim
   zaxira nusxa** (`<nom>_backup_<vaqt>.xlsx`) saqlanadi; Ctrl+Z yoki «Aylantirişni bekor
   qiliş» özgarişlarni qaytaradi.
+- **PowerPoint**: Excel kabi — avval zaxira nusxa (`<nom>_backup_<vaqt>.pptx`), keyin
+  «Aylantirişni bekor qiliş» tugmasi.
 - Har bir aylantirişdan söng tuzilma avtomatik tekşiriladi; harflardan boşqa narsa
   özgargan bölsa, aylantiriş bekor qilinadi.
 - Katta fayllar: 190 betlik Word hujjati ~36 s da, 180 ming matnli katakli Excel kitobi
@@ -101,7 +106,7 @@ Barça fayllar `%APPDATA%\YangiAlifbo\` papkasida (birinçi işga tuşganda yara
 
 ### What it does
 
-Two add-ins with one shared conversion engine:
+Three add-ins (Word, Excel, PowerPoint) with one shared conversion engine:
 
 - **Old Latin → New**, **Cyrillic → New** (1995 spelling rules adapted: `Е` → `Ye` at word
   start / after vowels / after `ъ ь`, `Ц` → `S` / `Ts`, `ъ` → tutuq, `ь` dropped, `ьо` → `yo`,
@@ -164,6 +169,21 @@ Two add-ins with one shared conversion engine:
 - Automatic verification: sheet count, used ranges, every formula byte-for-byte, merged
   areas, objects, protection, defined names, number formats of changed cells.
 
+**PowerPoint**
+
+- Slides, grouped shapes, tables, SmartArt, chart / axis titles, speaker notes (setting),
+  slide masters and layouts (setting). Slide-number and date placeholders (fields) are not
+  touched; comments are reported, not changed.
+- Every edit goes through `TextRange2.Characters(start, len)`, so run formatting stays;
+  each shape's text is read back and restored if it differs.
+- A backup copy is saved first (`SaveCopyAs`), plus the add-in's own undo log ("Undo last
+  conversion").
+- Automatic verification: slides and layouts, shapes (id/type/name), group members, table
+  sizes, SmartArt nodes, charts, paragraph counts, hyperlink addresses, comments, notes,
+  masters and layouts.
+- Language tags are handled like in Word (below), with the presentation's dominant
+  language.
+
 **Word language tags.** Uzbek text is very often tagged English or Russian (keyboard /
 proofing default), so a tag is honoured only when it is *not* the dominant language of the
 document or of the current story, and only when its script matches the text being
@@ -172,7 +192,7 @@ is converted anyway (setting).
 
 ### Install
 
-Close Word and Excel, then:
+Close Word, Excel and PowerPoint, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -181,6 +201,10 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 - Word: `dist\YangiAlifbo.dotm` → `%APPDATA%\Microsoft\Word\STARTUP`
 - Excel: `dist\YangiAlifbo.xlam` → `%APPDATA%\Microsoft\AddIns`, registered so that Excel
   loads it at start.
+- PowerPoint: `dist\YangiAlifbo.ppam` → `%APPDATA%\Microsoft\AddIns`, registered
+  (`HKCU\...\PowerPoint\AddIns\YangiAlifbo`, AutoLoad) so that PowerPoint loads it at start.
+
+Only one app: `install.ps1 -WordOnly` / `-ExcelOnly` / `-PowerPointOnly`.
 
 Both folders are default **Trusted Locations**, so no macro prompt appears. Uninstall:
 `uninstall.ps1` (`-RemoveSettings` also deletes `%APPDATA%\YangiAlifbo`).
@@ -189,7 +213,8 @@ Both folders are default **Trusted Locations**, so no macro prompt appears. Unin
 
 1. Obtain a code-signing certificate (enterprise CA or commercial). For a test, run
    `SelfCert.exe` from the Office folder.
-2. Open the add-in (`dist\YangiAlifbo.dotm` in Word / `.xlam` in Excel), press Alt+F11,
+2. Open the add-in (`dist\YangiAlifbo.dotm` in Word / `.xlam` in Excel; for PowerPoint sign
+   `build	mp\YangiAlifbo_pp.pptm` and save it again as `.ppam`), press Alt+F11,
    **Tools → Digital Signature… → Choose**, save.
 3. Deploy the certificate to the users' **Trusted Publishers** store (Group Policy), and set
    the macro policy "Disable all macros except digitally signed macros".
@@ -199,13 +224,15 @@ Both folders are default **Trusted Locations**, so no macro prompt appears. Unin
 
 Ribbon tab **Yangi alifbo**:
 
-- **Convert**: Convert document / workbook · Batch convert folder (`.docx .doc .docm
-  .xlsx .xls .xlsm`, subfolders, save with suffix or into a folder, never overwrite
+- **Convert**: Convert document / workbook / presentation · Batch convert folder (`.docx
+  .doc .docm .xlsx .xls .xlsm .pptx .ppt .pptm`, subfolders, save with suffix or into a folder, never overwrite
   originals unless explicitly chosen — then a backup is made first; progress + Cancel) ·
-  Direction · Convert selection · With Track Changes (Word) / Undo last conversion (Excel).
+  Direction · Convert selection · With Track Changes (Word) / Undo last conversion (Excel,
+  PowerPoint).
 - **Check**: Check document (nothing is changed; results list — click to jump) · Review
   ambiguous (Convert / Skip / Convert all / Skip all / Add to exceptions) · Fix look-alikes ·
-  Remove highlights.
+  Remove highlights (Word, Excel; PowerPoint has no highlight, the results list selects the
+  text instead).
 - **Tools**: Preview (dry run, counts by rule) · Conversion report (a NEW document /
   workbook: summary, counts per rule, changed words before→after, ambiguous words,
   skipped items and why, files) · Normalize apostrophes.
@@ -234,14 +261,16 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1 -AllowVbomTemporarily
 1. `tools\gen-embedded.ps1` turns `config\*.ini`, `config\exceptions.txt` and
    `src\shared\lang.tsv` (UTF-8) into `src\shared\modEmbedded.bas` with `\uXXXX`
    escapes — the VBA source stays pure ASCII (the VBA editor is not Unicode-safe).
-2. Word and Excel are automated: a blank `.dotm` / `.xlam` is created, every module, class
+2. Word, Excel and PowerPoint are automated: a blank `.dotm` / `.xlam` / `.pptm` → `.ppam` is created, every module, class
    and form is imported, the file is saved.
 3. `customUI/customUI14.xml` and its relationship are injected into the package.
-4. The 347 corpus tests run in both add-ins.
+4. The 347 corpus tests run in all three add-ins (`-SkipWord`, `-SkipExcel`,
+   `-SkipPowerPoint` build a subset). PowerPoint must be closed: it runs only once per
+   user, and the build would otherwise use your open window.
 
 Building needs **"Trust access to the VBA project object model"** (File → Options → Trust
 Center → Trust Center Settings → Macro Settings). `-AllowVbomTemporarily` switches it on for
-the build only and removes it afterwards. `tools\dev-check.ps1 -App Word|Excel` additionally
+the build only and removes it afterwards. `tools\dev-check.ps1 -App Word|Excel|PowerPoint` additionally
 runs *Debug → Compile* and reports the first compile error with its module.
 
 **Manual build** (if automation is not possible): create a blank macro-enabled template /
@@ -259,7 +288,7 @@ as `customUI14.xml`.
   exceptions, foreign words, names, URLs, e-mails, paths, codes, Cyrillic `Е`/`Ц`/`ъ`/`ь`
   rules, Russian sentences, New Latin → Cyrillic (`ё ю я е э ъ`, dictionary, Roman
   numerals, brands), homoglyphs, look-alikes, apostrophe normalisation, option variants. Run with `modTests.RunAllTests` (Alt+F8) or by the build.
-- `tests\make-samples.ps1` creates `sample.docx` / `sample.xlsx` / `check.docx` that
+- `tests\make-samples.ps1` creates `sample.docx` / `sample.xlsx` / `sample.pptx` / `check.docx` that
   exercise every safety rule; `tests\run-integration.ps1` converts them through the built
   add-ins and checks structure, text and formatting independently.
 - `tests\make-bigsamples.ps1` builds large files (`big.docx`, ~190 pages; `big.xlsx`,
@@ -303,11 +332,12 @@ src/shared/        modChars, modConverter (engine), modSettings, modLang, modRep
                    lang.tsv, forms/*.form.vba
 src/word/          modWordMain, modWordStories, modWordVerify
 src/excel/         modExcelMain, modExcelScan, modExcelVerify, clsAppEvents.cls, ThisWorkbook.vba
-src/ribbon/        word_customUI14.xml, excel_customUI14.xml
+src/powerpoint/    modPptMain, modPptScan, modPptVerify
+src/ribbon/        word_customUI14.xml, excel_customUI14.xml, ppt_customUI14.xml
 build/build.ps1    tools/gen-embedded.ps1, tools/dev-check.ps1
 tests/             corpus.txt, make-samples.ps1, run-integration.ps1,
                    make-bigsamples.ps1, benchmark.ps1
-dist/              YangiAlifbo.dotm, YangiAlifbo.xlam
+dist/              YangiAlifbo.dotm, YangiAlifbo.xlam, YangiAlifbo.ppam
 install.ps1, uninstall.ps1
 ```
 
@@ -320,5 +350,8 @@ install.ps1, uninstall.ps1
   ignore list and the Review dialog cover the rest.
 - Excel threaded comments (Microsoft 365) are reported, not changed. Pivot tables are
   skipped. Review in Excel covers cells.
+- PowerPoint: comments, slide-number/date fields, text in pictures and embedded OLE
+  objects are not changed; there is no colour highlighting of findings. Chart data labels
+  and legends in PowerPoint charts are not converted.
 - Letters inside tracked insertions are not converted (accept/reject first, then convert).
 - Requires desktop Office 2013+ for Windows (32/64-bit; no `Declare` statements are used).

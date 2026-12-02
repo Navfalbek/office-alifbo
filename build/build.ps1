@@ -1,10 +1,11 @@
-<#
+﻿<#
 .SYNOPSIS
-  Builds dist\YangiAlifbo.dotm (Word) and dist\YangiAlifbo.xlam (Excel) from the
-  text sources in src\, injects the ribbon XML and runs the converter tests.
+  Builds dist\YangiAlifbo.dotm (Word), dist\YangiAlifbo.xlam (Excel) and
+  dist\YangiAlifbo.ppam (PowerPoint) from the text sources in src\, injects the
+  ribbon XML and runs the converter tests.
 
 .DESCRIPTION
-  Needs Word and Excel (2013 or newer) and "Trust access to the VBA project
+  Needs Word, Excel and PowerPoint (2013 or newer) and "Trust access to the VBA project
   object model" (File > Options > Trust Center > Trust Center Settings >
   Macro Settings). See README.md.
 
@@ -17,6 +18,7 @@
 param(
     [switch]$SkipWord,
     [switch]$SkipExcel,
+    [switch]$SkipPowerPoint,
     [switch]$SkipTests,
     [switch]$AllowVbomTemporarily,
     [int]$TestTimeoutSeconds = 300
@@ -35,6 +37,16 @@ $Forms = 'frmSettings', 'frmResults', 'frmReview', 'frmBatch'
 $WordMods = 'modWordStories', 'modWordVerify', 'modWordMain' | ForEach-Object { Join-Path $Root "src\word\$_.bas" }
 $ExcelMods = 'modExcelScan', 'modExcelVerify', 'modExcelMain' | ForEach-Object { Join-Path $Root "src\excel\$_.bas" }
 $ExcelClasses = @(Join-Path $Root 'src\excel\clsAppEvents.cls')
+$PptMods = 'modPptScan', 'modPptVerify', 'modPptMain' | ForEach-Object { Join-Path $Root "src\powerpoint\$_.bas" }
+
+# PowerPoint runs only once per user: a build would take over (and quit) a running PowerPoint
+if (-not $SkipPowerPoint) {
+# a PowerPoint that was just quit (previous script) may need a few seconds to exit
+for ($wi = 0; $wi -lt 60 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $wi++) { Start-Sleep -Milliseconds 250 }
+}
+if (-not $SkipPowerPoint -and (Get-Process POWERPNT -ErrorAction SilentlyContinue)) {
+    throw 'Close PowerPoint first (the build starts its own PowerPoint and quits it), or use -SkipPowerPoint.'
+}
 
 $version = (Select-String -Path (Join-Path $Root 'src\shared\modSettings.bas') -Pattern 'YA_VERSION As String = "([^"]+)"').Matches[0].Groups[1].Value
 Write-Host "Yangi Alifbo $version" -ForegroundColor Cyan
@@ -172,6 +184,10 @@ function Release($o) { if ($o) { [void][Runtime.InteropServices.Marshal]::Releas
 # ---------------------------------------------------------------- build
 $dotm = Join-Path $Dist 'YangiAlifbo.dotm'
 $xlam = Join-Path $Dist 'YangiAlifbo.xlam'
+$ppam = Join-Path $Dist 'YangiAlifbo.ppam'
+# the same PowerPoint project as a presentation: the tests open it (loading an
+# .ppam would register it in the user's PowerPoint add-in list)
+$pptm = Join-Path $Tmp 'YangiAlifbo_pp.pptm'
 try {
     if (-not $SkipWord) {
         Write-Host 'Building Word add-in ...' -ForegroundColor Cyan
@@ -217,6 +233,30 @@ try {
         Add-Ribbon $xlam (Join-Path $Root 'src\ribbon\excel_customUI14.xml')
         Write-Host "  -> $xlam" -ForegroundColor Green
     }
+
+    if (-not $SkipPowerPoint) {
+        Write-Host 'Building PowerPoint add-in ...' -ForegroundColor Cyan
+        Enable-VbomIfNeeded 'PowerPoint' (Get-OfficeVersion 'PowerPoint')
+        $pp = New-Object -ComObject PowerPoint.Application
+        try {
+            $pres = Invoke-ComMethod (Get-ComProp $pp 'Presentations') 'Add' @(0)      # without a window
+            $vbp = Get-ComProp $pres 'VBProject'
+            Set-ComProp $vbp 'Name' 'YangiAlifboPP'
+            Import-Project $vbp ($Shared + $PptMods) @()
+            foreach ($f in $ppam, $pptm) { if (Test-Path $f) { Remove-Item $f -Force } }
+            [void](Invoke-ComMethod $pres 'SaveAs' @([string]$pptm, 25))          # ppSaveAsOpenXMLPresentationMacroEnabled
+            [void](Invoke-ComMethod $pres 'SaveAs' @([string]$ppam, 30))          # ppSaveAsOpenXMLAddin
+            [void](Invoke-ComMethod $pres 'Close')
+        } finally {
+            # every reference must go, or the windowless PowerPoint stays alive
+            Release $vbp; Release $pres; $vbp = $null; $pres = $null
+            [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+            [void](Invoke-ComMethod $pp 'Quit'); Release $pp; $pp = $null
+            [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+        }
+        Add-Ribbon $ppam (Join-Path $Root 'src\ribbon\ppt_customUI14.xml')
+        Write-Host "  -> $ppam" -ForegroundColor Green
+    }
 } finally {
     Restore-Vbom
     [GC]::Collect(); [GC]::WaitForPendingFinalizers()
@@ -225,8 +265,8 @@ try {
 # ---------------------------------------------------------------- tests
 if (-not $SkipTests) {
     $corpus = Join-Path $Root 'tests\corpus.txt'
-    $job = Start-Job -ArgumentList $xlam, $dotm, $corpus, $SkipExcel.IsPresent, $SkipWord.IsPresent -ScriptBlock {
-        param($xlam, $dotm, $corpus, $skipX, $skipW)
+    $job = Start-Job -ArgumentList $xlam, $dotm, $pptm, $corpus, $SkipExcel.IsPresent, $SkipWord.IsPresent, $SkipPowerPoint.IsPresent -ScriptBlock {
+        param($xlam, $dotm, $pptm, $corpus, $skipX, $skipW, $skipP)
         $res = @()
         if (-not $skipX) {
             $x = New-Object -ComObject Excel.Application
@@ -243,6 +283,20 @@ if (-not $SkipTests) {
                 [void]$w.AddIns.Add($dotm, $true)
                 $res += 'Word:  ' + $w.Run('modTests.YA_API_RunTests', [ref]$corpus)
             } finally { $w.Quit([ref]0) }
+        }
+        if (-not $skipP) {
+            $im = [Reflection.BindingFlags]::InvokeMethod
+            $pp = New-Object -ComObject PowerPoint.Application
+            try {
+                $pres = [System.__ComObject].InvokeMember('Open', $im, $null, $pp.Presentations, @([string]$pptm, -1, 0, 0))
+                $res += 'PowerPoint: ' + [System.__ComObject].InvokeMember('Run', $im, $null, $pp, @('YangiAlifbo_pp.pptm!modTests.YA_API_RunTests', [string]$corpus))
+                [void][System.__ComObject].InvokeMember('Close', $im, $null, $pres, @())
+            } finally {
+                $pres = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+                [void][System.__ComObject].InvokeMember('Quit', $im, $null, $pp, @())
+                [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($pp); $pp = $null
+                [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+            }
         }
         $res
     }
